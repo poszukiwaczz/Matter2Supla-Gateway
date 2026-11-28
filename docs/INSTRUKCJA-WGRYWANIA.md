@@ -1,5 +1,20 @@
 # Instrukcja wgrywania firmware i odzyskiwania bramki
 
+## 0. Przygotowanie komputera
+
+Możesz wgrać pliki `*-FULL-FLASH-0x0.bin` na dwa sposoby:
+
+- **Prostsza droga bez instalacji (Chrome lub Edge):** użyj przeglądarkowego programatora Espressif **[esptool-js](https://espressif.github.io/esptool-js/)** — podłącz płytkę, kliknij *Connect*, wybierz port COM, wpisz adres **`0x0`**, wskaż plik `*-FULL-FLASH-0x0.bin` i kliknij *Program*.
+- **Z linii poleceń (`esptool`, komendy podane w krokach poniżej):**
+  1. Zainstaluj **Python 3** (na Windows zaznacz *„Add python.exe to PATH”*).
+  2. Zainstaluj programator w terminalu / PowerShellu:
+     ```powershell
+     pip install esptool
+     ```
+- **Numer portu COM i sterowniki (Windows):** po podpięciu płytki kablem z transmisją danych otwórz **Menedżer urządzeń → Porty (COM i LPT)** i odczytaj przypisany numer portu (np. `COM7`, `COM8`). Jeśli płytka pojawia się jako nieznane urządzenie, zainstaluj sterownik dla mostka USB-UART na płytce: **CH343** (klony YD-ESP32-S3 / C6) lub **CP210x** (oryginalne Espressif DevKit). Płytki Seeed Studio XIAO (natywne USB) nie wymagają osobnego sterownika w Windows 10/11.
+
+---
+
 ## 1. Wymagania sprzętowe i sprawdzenie płytek
 
 - **ESP32-S3:** wyłącznie moduł **ESP32-S3 N16R8** (`16 MB Flash` + `8 MB Octal PSRAM`). Płytki `N8R2`, `N16R2`, `N8R8` lub bez PSRAM nie wystartują lub wpadną w pętlę restartów.
