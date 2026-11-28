@@ -98,12 +98,12 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    - **Anteny XIAO:**
      - **XIAO ESP32-C6** ma wbudowaną antenę ceramiczną (aktywną domyślnie przez `GPIO3=LOW`, `GPIO14=LOW`) oraz złącze u.FL.
      - **XIAO ESP32-C5** **nie ma anteny na płytce** — przed uruchomieniem zawsze wepnij antenę FPC / zewnętrzną w złącze **u.FL**!
-   - **Uwaga na zworki `IN-OUT`, `USB-OTG`, port zasilania i `5V`:**
-     - **Przy połączeniu S3 z XIAO ESP32-C6 lub XIAO ESP32-C5 zasilacz 5 V wpinasz ZAWSZE w port `COM` (`UART`) na S3** (prawe gniazdo USB-C). Lewe gniazdo `USB` (`OTG`) jest połączone z pinami `GPIO19`/`GPIO20` i musi pozostać wolne!
-     - Przy połączeniu **kablem USB-C ↔ USB-C** (DevKity S3 + C6): zasilanie radia z S3 (Single-USB) wymaga zwartej zworki **`USB-OTG`** na spodzie S3, a zasilacz wpinasz w **`COM` (`UART`) na S3**.
-     - Przy połączeniu **przewodami do pinu `5Vin`** na listwie S3 (oba warianty XIAO): aby na `5Vin` było napięcie wyjściowe 5 V z portu `COM` (`UART`), zewrzyj zworkę **`IN-OUT`** (oraz zalecane `USB-OTG` na spodzie S3).
-     - **Nigdy nie łącz `5V` między płytkami, jeśli obie mają podpięte własne kable USB.**
-     - Zworka **`RGB`** dotyczy tylko diody WS2812 na S3 — nie musi być zwarta.
+   - **Uwaga na zworki `IN-OUT`, `USB-OTG`, port zasilania i inne płytki S3 N16R8:**
+     - **Jakiej płytki dotyczą zdjęcia i zworki:** schematy i opis zworek `IN-OUT` (z przodu obok diody RGB) oraz `USB-OTG` (na spodzie) dotyczą popularnego klona **YD-ESP32-S3 N16R8 (VCC-GND Studio)** z dwoma gniazdami USB-C (lewe `USB`, prawe `COM`).
+     - **Port zasilania S3 przy XIAO:** przy połączeniu S3 z XIAO ESP32-C6 lub XIAO ESP32-C5 **zasilacz 5 V wpinasz ZAWSZE w port `COM` (`UART`) na S3** (sprawdź nadruk na swojej płytce — nie kieruj się wyłącznie stroną lewą/prawą). Natywne gniazdo `USB` (`OTG`) jest połączone z pinami `GPIO19`/`GPIO20` i musi pozostać wolne!
+     - **Zworki na YD-ESP32-S3:** przy połączeniu kablem USB-C ↔ USB-C (Single-USB) zewrzyj `USB-OTG`; przy zasilaniu XIAO z pinu `5Vin` na listwie S3 zewrzyj `IN-OUT` (oraz opcjonalnie `USB-OTG`). Zworka `RGB` dotyczy tylko diody WS2812 na S3 i nie musi być zwarta.
+     - **Inne płytki ESP32-S3 N16R8 (np. oryginalny Espressif ESP32-S3-DevKitC-1, bez zworek `IN-OUT`/`USB-OTG`):** przed podłączeniem zasilania radia z pinu `5V`/`5Vin` (przy S3 zasilanym z `UART/COM`) **sprawdź multimetrem, czy na tym pinie pojawia się 5 V**. Jeśli nie ma tam napięcia (lub wolisz niczego nie lutować), zasil radio osobnym zasilaczem/kablem USB, a między płytkami połącz wyłącznie **wspólną masę (`GND`) oraz dwie linie danych (`GPIO19`/`GPIO20`)**.
+     - **Zasada bezpieczeństwa:** **nigdy nie łącz przewodu `5V` między płytkami, gdy obie mają podpięte własne kable USB.**
    - **Kolejność w stabilnej `0.3.5`:** najpierw zepnij S3↔C6, potem zasil C6 (lub obie płytki naraz), na końcu S3. W `0.3.9` i `0.4.7` kolejność nie ma znaczenia.
 
 ---
