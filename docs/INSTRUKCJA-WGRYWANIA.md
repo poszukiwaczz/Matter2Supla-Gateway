@@ -25,41 +25,44 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 | `*-APP.bin` | Wgranie samej aplikacji przez **USB (`esptool`)** pod adres konkretnego slotu (`ota_0` `0x4b0000`, `ota_1` `0x8b0000` lub `factory` `0x10000`) | **Nie** — nie rusza tablicy partycji ani NVS |
 | `*-FULL-FLASH-0x0.bin` | **Wyłącznie na nową / czystą płytkę** (od adresu `0x0`: bootloader + tablica partycji + `otadata` + aplikacja w `factory`) | **Tak** (nadpisuje cały flash od `0x0`) |
 
-| Status | Wydanie | Plik ESP32-S3 (`0x0` na czystą płytkę) | Plik ESP32-C6 (`0x0` na czystą płytkę) | Uwagi |
+| Status | Wydanie | Plik ESP32-S3 (`0x0` na czystą płytkę) | Plik radia (`0x0` na czystą płytkę) | Uwagi |
 |---|---|---|---|---|
 | **STABILNA** | **`0.3.5`** (32 urz., test ~72 h PASS) | `Matter2Supla-0.3.5-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `8MB`)* | Zalecana do codziennej pracy. Wymaga sprawnego połączenia S3↔C6 już przy starcie. |
-| **KANDYDAT STABILNY** | **`0.3.7`** (32 urz., baza `0.3.5`) | `Matter2Supla-0.3.7-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `8MB`)* | Wszystko ze stabilnej `0.3.5` + Wi-Fi (`Matter-GW-XXXX`) i panel HTTPS startują nawet bez podłączonego C6; automatyczny powrót Thread po podłączeniu C6 bez restartu S3 *(w trakcie testów)*. |
-| **BETA DO TESTÓW** | **`0.4.6` standard** (64 urz.) | `Matter2Supla-0.4.6-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `1.1.1-c6-ota`)* | Skalowanie do 64 urządzeń + niezależny start Wi-Fi/panelu bez C6 *(w trakcie testów)*. |
-| **BETA DO TESTÓW** | **`0.4.6-singleusb`** (64 urz. + OTA C6) | `Matter2Supla-0.4.6-singleusb-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.1-c6-ota-FULL-FLASH-0x0.bin` *(później `*-OTA.m2s`)* | Zdalne OTA radia C6 po jednym kablu USB-C ↔ USB-C ([SINGLE-USB-OTA.md](SINGLE-USB-OTA.md)) + niezależny start Wi-Fi/panelu bez C6 *(w trakcie testów)*. |
+| **KANDYDAT STABILNY** | **`0.3.9`** (32 urz., baza `0.3.5`) | `Matter2Supla-0.3.9-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin` *(lub XIAO C5 `1.1.2-c5-xiao` / klasyczne `FACTORY.bin`)* | Jeden uniwersalny soft 32 urz.: Wi-Fi i panel startują bez C6, hotplug C6 bez restartu S3, wbudowane zdalne OTA radia C6/C5 z panelu WWW. |
+| **BETA DO TESTÓW** | **`0.4.7`** (64 urz. + OTA C6/C5) | `Matter2Supla-0.4.7-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin` *(lub XIAO C5 `1.1.2-c5-xiao`)* | Skalowanie do 64 urządzeń + wbudowane zdalne OTA radia C6/C5 + niezależny start Wi-Fi bez C6 *(w trakcie testów)*. |
 
 ---
 
 ## 3. Pierwsza instalacja na czystych płytkach (krok po kroku)
 
-1. **Rozłącz płytki.** Podłącz do komputera **samą płytkę ESP32-C6** przez jej gniazdo **UART/COM**.
-2. Jeśli płytka C6 była wcześniej używana w innym projekcie, wyczyść jej flash:
+1. **Rozłącz płytki.** Podłącz do komputera **samą płytkę radiową** (ESP32-C6 przez jej gniazdo **UART/COM** lub Seeed Studio XIAO ESP32-C5 przez **USB-C**).
+2. Jeśli płytka była wcześniej używana w innym projekcie, wyczyść jej flash:
    ```powershell
    python -m esptool --chip esp32c6 --port COM7 erase-flash
    ```
-3. Wgraj firmware radia C6 pod adres `0x0`:
+3. Wgraj firmware radia pod adres `0x0`:
    ```powershell
-   # Dla 0.3.5 / 0.3.6 / 0.4.5 standard (4 MB):
-   python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-C6-4MB-FACTORY.bin
+   # Zalecane dla ESP32-C6 (2xOTA + gaszenie diody RGB WS2812 + zdalne OTA z S3):
+   python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin
 
-   # Dla 0.4.5-singleusb (2xOTA):
-   python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-1.1.1-c6-ota-FULL-FLASH-0x0.bin
+   # Alternatywnie dla Seeed Studio XIAO ESP32-C5 (8 MB Flash, 2xOTA, piny D6/D7):
+   python -m esptool --chip esp32c5 --port COM7 write-flash 0x0 Matter2Supla-RCP-C5-XIAO-1.1.2-c5-xiao-FULL-FLASH-0x0.bin
+
+   # Klasyczne ESP32-C6 (tylko 0.3.5 / bez OTA z panelu S3):
+   python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-C6-4MB-FACTORY.bin
    ```
-4. **Odłącz C6.** Podłącz do komputera **samą płytkę ESP32-S3 N16R8** przez jej gniazdo **UART/COM**. Jeśli była używana wcześniej, wyczyść flash (`erase-flash`), a następnie wgraj pełny obraz S3 pod `0x0`:
+4. **Odłącz radio.** Podłącz do komputera **samą płytkę ESP32-S3 N16R8** przez jej gniazdo **UART/COM**. Jeśli była używana wcześniej, wyczyść flash (`erase-flash`), a następnie wgraj pełny obraz S3 pod `0x0`:
    ```powershell
    python -m esptool --chip esp32s3 --port COM8 erase-flash
    python -m esptool --chip esp32s3 --port COM8 write-flash 0x0 Matter2Supla-<wersja>-S3-N16R8-FULL-FLASH-0x0.bin
    ```
 5. **Gdy programator nie widzi płytki:** przytrzymaj przycisk **BOOT**, naciśnij i puść **RST/EN**, puść **BOOT** i ponów polecenie `esptool`.
-6. **Połącz płytki S3 ↔ C6:**
-   - **Kablem USB-C z liniami danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (nie w UART/COM), **albo**
-   - **3 przewodami:** `S3 GPIO19 → C6 GPIO12`, `C6 GPIO13 → S3 GPIO20`, `GND ↔ GND` (`UART1 2 Mb/s`).
-   - **Zasilanie:** zasilanie C6 przez kabel USB-C z S3 działa wyłącznie przy zwartej zworce **`USB-OTG`** na spodzie S3. Bez zlutowanej zworki C6 wymaga osobnego zasilania. **Nigdy nie podłączaj dwóch źródeł zasilania naraz do tej samej szyny 5 V.**
-   - **Kolejność w stabilnej `0.3.5`:** najpierw zepnij S3↔C6, potem zasil C6 (lub obie płytki naraz), na końcu S3. Jeśli w `0.3.5` S3 wystartuje bez odpowiadającego C6, zrestartuje się na Spinelu przed uruchomieniem Wi-Fi. W `0.3.6` i `0.4.5` kolejność nie ma znaczenia.
+6. **Połącz płytki S3 ↔ radio:**
+   - **ESP32-C6 kablem USB-C z liniami danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (nie w UART/COM), **albo**
+   - **ESP32-C6 przewodami:** `S3 GPIO19 (TX) → C6 GPIO12 (RX)`, `C6 GPIO13 (TX) → S3 GPIO20 (RX)`, `GND ↔ GND` (`UART1 2 Mb/s`), **albo**
+   - **Seeed Studio XIAO ESP32-C5 przewodami:** `S3 GPIO19 (TX) → XIAO D7 (GPIO12, RX)`, `XIAO D6 (GPIO11, TX) → S3 GPIO20 (RX)`, `GND ↔ GND` (pamiętaj o wpięciu anteny w złącze u.FL!).
+   - **Uwaga na USB-OTG i `5V`:** przy połączeniu przewodami do pinów `GPIO19`/`GPIO20` na S3 **nie podłączaj jednocześnie natywnego gniazda USB-OTG S3** do komputera (te same piny obsługują UART1). Linię **`5V` między płytkami łącz wyłącznie wtedy, gdy zasila je jeden zasilacz** (np. USB na S3; przy zwartej zworce `USB-OTG` działa przez kabel USB-C). **Nigdy nie łącz `5V` między płytkami, jeśli obie mają podpięte własne kable USB.**
+   - **Kolejność w stabilnej `0.3.5`:** najpierw zepnij S3↔C6, potem zasil C6 (lub obie płytki naraz), na końcu S3. W `0.3.9` i `0.4.7` kolejność nie ma znaczenia.
 
 ---
 

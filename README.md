@@ -7,22 +7,22 @@ Mostek **Matter (Thread / Wi-Fi / LAN) → SUPLA Cloud + MQTT (Home Assistant Di
 
 ## Którą wersję wgrać? (Stabilna vs Beta)
 
-| Status | Wersja | Plik ESP32-S3 (`0x0` na czystą płytkę) | Plik ESP32-C6 (`0x0` na czystą płytkę) | Dla kogo? |
+| Status | Wersja | Plik ESP32-S3 (`0x0` na czystą płytkę) | Plik radia (`0x0` na czystą płytkę) | Dla kogo? |
 |---|---|---|---|---|
 | **STABILNA (zalecana)** | **`v0.3.5`** (32 urz., test ciągły ~72 h PASS) | `Matter2Supla-0.3.5-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `8MB`)* | Codzienna, sprawdzona praca. Wymaga podłączonego C6 przy starcie. |
-| **KANDYDAT STABILNY (32 urz.)** | **`v0.3.7`** (baza `0.3.5` + start Wi-Fi bez C6) | `Matter2Supla-0.3.7-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `8MB`)* | Jak `0.3.5`, ale **Wi-Fi (`Matter-GW-XXXX`) i panel HTTPS startują nawet bez C6**; automatyczny start Thread po podłączeniu C6 bez restartu S3 *(w trakcie testów)*. |
-| **BETA DO TESTÓW (64 urz.)** | **`v0.4.6`** (standard / `singleusb` + C6 2×OTA) | `Matter2Supla-0.4.6[-singleusb]-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.1-c6-ota-FULL-FLASH-0x0.bin` *(dla `singleusb`)* | Testy skali 64 urządzeń, zdalne OTA C6 po 1 kablu USB-C + niezależny start Wi-Fi bez C6 *(w trakcie testów)*. |
+| **KANDYDAT STABILNY (32 urz.)** | **`v0.3.9`** (baza `0.3.5` + start bez C6 + OTA C6/C5) | `Matter2Supla-0.3.9-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin` *(lub XIAO C5 `1.1.2-c5-xiao` / klasyczne `FACTORY.bin`)* | Jeden uniwersalny soft 32 urz.: Wi-Fi i panel startują bez C6, hotplug C6 bez restartu S3, wbudowane zdalne OTA radia C6/C5 z panelu WWW. |
+| **BETA DO TESTÓW (64 urz.)** | **`v0.4.7`** (64 urz. + start bez C6 + OTA C6/C5) | `Matter2Supla-0.4.7-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin` *(lub XIAO C5 `1.1.2-c5-xiao`)* | Testy skali 33–64 urządzeń, wbudowane zdalne OTA radia C6/C5 + niezależny start Wi-Fi bez C6 *(w trakcie testów)*. |
 
-> **Ważne przy pierwszym uruchomieniu (`0.3.5` vs `0.3.7`/`0.4.6`):** wymagane jest wyłącznie **ESP32-S3 N16R8** (`16 MB Flash` + `8 MB Octal PSRAM`). Płytki S3 i C6 łączy się kablem **USB-C z transmisją danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (S3 `GPIO19`/`GPIO20` ↔ C6 `GPIO12`/`GPIO13`, `UART1 2 Mb/s`). Na czystą płytkę wgrywa się zawsze plik `*-FULL-FLASH-0x0.bin` pod adres **`0x0`** (nie `*-APP.bin`). AP konfiguracyjny `Matter-GW-XXXX` wyłącza się po 15 min (po przegapieniu: reset S3).
+> **Ważne przy pierwszym uruchomieniu (`0.3.5` vs `0.3.9`/`0.4.7`):** wymagane jest wyłącznie **ESP32-S3 N16R8** (`16 MB Flash` + `8 MB Octal PSRAM`). Płytki S3 i C6 łączy się kablem **USB-C z transmisją danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (S3 `GPIO19`/`GPIO20` ↔ C6 `GPIO12`/`GPIO13`, `UART1 2 Mb/s`) lub przewodami (dla **Seeed Studio XIAO ESP32-C5**: S3 `GPIO19` → XIAO `D7`/`GPIO12`, S3 `GPIO20` → XIAO `D6`/`GPIO11`, wspólne `GND`; nie używać jednocześnie natywnego gniazda USB-OTG na S3, a linię `5V` łączyć tylko przy jednym zasilaczu). Na czystą płytkę wgrywa się zawsze plik `*-FULL-FLASH-0x0.bin` pod adres **`0x0`** (nie `*-APP.bin`). AP konfiguracyjny `Matter-GW-XXXX` wyłącza się po 15 min (po przegapieniu: reset S3).
 > - **W `0.3.5`:** najpierw zepnij kablem danych natywne gniazda USB S3↔C6, potem zasil C6 (jeśli zworka `USB-OTG` nie jest zlutowana, C6 potrzebuje własnego zasilania), a na końcu S3 — albo zasil obie płytki naraz. Jeśli w `0.3.5` C6 nie jest zasilone/odpowiadające przy starcie S3, S3 zrestartuje się przed uruchomieniem Wi-Fi (`Matter-GW-XXXX` pojawi się dopiero po wykryciu C6).
-> - **W `0.3.7` i `0.4.6`:** kolejność nie ma znaczenia — Wi-Fi i panel WWW startują nawet bez C6, a po podłączeniu C6 Thread wstaje automatycznie bez restartu S3 *(w trakcie testów)*.
+> - **W `0.3.9` i `0.4.7`:** kolejność nie ma znaczenia — Wi-Fi i panel WWW startują nawet bez C6, a po podłączeniu C6 Thread wstaje automatycznie bez restartu S3 (zweryfikowane w ciągłej sesji `COM20` na `0.3.8`, `reboots=0`).
 > - **Szczegółowa instrukcja krok po kroku i diagnoza:** [Wymagania sprzętowe](docs/INSTRUKCJA-WGRYWANIA.md#1-wymagania-sprzętowe-i-sprawdzenie-płytek) · [Pierwsza instalacja](docs/INSTRUKCJA-WGRYWANIA.md#3-pierwsza-instalacja-na-czystych-płytkach-krok-po-kroku) · [Pierwsze uruchomienie](docs/INSTRUKCJA-WGRYWANIA.md#4-pierwsze-uruchomienie) · [Gdy S3 nic nie sieje](docs/INSTRUKCJA-WGRYWANIA.md#5-gdy-s3-nic-nie-sieje-brak-sieci-matter-gw-xxxx).
 
 ---
 
 ## Instrukcje (zacznij tutaj)
 
-- **[Gotowe pliki do pobrania (GitHub Releases)](../../releases)** — stabilna `v0.3.5` (Latest) + aplikacja Android Finder oraz najnowsze wersje testowe `v0.3.7` i `v0.4.6`
+- **[Gotowe pliki do pobrania (GitHub Releases)](../../releases)** — stabilna `v0.3.5` (Latest) + aplikacja Android Finder oraz najnowsze wersje testowe `v0.3.9` i `v0.4.7`
 - **[Instrukcja wgrywania firmware (OTA / USB / Rollback)](docs/INSTRUKCJA-WGRYWANIA.md)**
 - **[Instrukcja dodawania urządzeń Matter (Thread / Wi-Fi / LAN Multi-Admin)](docs/INSTRUKCJA-DODAWANIA-URZADZEN.md)**
 - **[Zdalna aktualizacja C6 po jednym kablu USB-C (Single-USB OTA)](docs/SINGLE-USB-OTA.md)**

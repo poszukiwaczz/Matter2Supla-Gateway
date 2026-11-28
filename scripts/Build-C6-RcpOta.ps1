@@ -54,6 +54,29 @@ try {
         0x20000 "$work\build\esp_ot_rcp.bin"
     if ($LASTEXITCODE -ne 0) { throw "esptool merge-bin failed ($LASTEXITCODE)" }
     Write-Host "$Target 2xOTA RCP build complete (boot=$bootOffset, flash=$flashSize): $appBin & $factoryBin"
+
+    # Write SHA256SUMS.txt (LF) and manifest.json for the target output directory
+    $files = Get-ChildItem $outDir -File | Where-Object { $_.Name -notin @('SHA256SUMS.txt', 'manifest.json') } | Sort-Object Name
+    $sums = @()
+    $fwList = @()
+    foreach ($f in $files) {
+        $h = (Get-FileHash $f.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+        $sums += "$h  $($f.Name)"
+        $fwList += [ordered]@{ file = $f.Name; bytes = $f.Length; sha256 = $h }
+    }
+    [System.IO.File]::WriteAllText((Join-Path $outDir 'SHA256SUMS.txt'), ($sums -join "`n") + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    $gitCommit = (& git -C $root rev-parse --short HEAD).Trim()
+    $manifest = [ordered]@{
+        version = $rcpVersion
+        build = [int]([regex]::Match($vh, 'RCP_OTA_BUILD\s+(\d+)').Groups[1].Value)
+        target = $Target
+        chip_id = $(if ($isC5) { 23 } else { 13 })
+        git_commit = $gitCommit
+        hardware_tests = 'NOT RUN'
+        firmware = $fwList
+    }
+    $mJson = ($manifest | ConvertTo-Json -Depth 4) -replace "`r`n", "`n"
+    [System.IO.File]::WriteAllText((Join-Path $outDir 'manifest.json'), $mJson + "`n", (New-Object System.Text.UTF8Encoding($false)))
 } finally {
     Pop-Location
 }
