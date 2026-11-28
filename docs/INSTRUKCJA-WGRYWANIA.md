@@ -67,7 +67,7 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    - **ESP32-C6 (4 MB / N8 8 MB) kablem USB-C z liniami danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (nie w UART/COM), **albo** przewodami: `S3 GPIO19 (TX) → C6 GPIO12 (RX)`, `C6 GPIO13 (TX) → S3 GPIO20 (RX)`, `GND ↔ GND` (`UART1 2 Mb/s`).
    - **Seeed Studio XIAO ESP32-C6 lub XIAO ESP32-C5 przewodami (krawędziowe piny D6/D7 są w tym samym miejscu na obu XIAO!):**
 
-![Schemat podłączenia ESP32-S3 N16R8 z Seeed Studio XIAO ESP32-C6 / ESP32-C5](images/schemat-s3-xiao.svg)
+![Schemat podłączenia ESP32-S3 N16R8 z Seeed Studio XIAO ESP32-C6 / ESP32-C5](images/schemat-s3-xiao.png)
 
 | Pin ESP32-S3 N16R8 | Pin Seeed Studio XIAO | XIAO ESP32-C6 | XIAO ESP32-C5 | Uwagi |
 |---|---|---|---|---|
