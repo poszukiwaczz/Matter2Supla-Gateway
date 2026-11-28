@@ -281,7 +281,8 @@ static void start_ap(bool keep_sta)
     ap_cfg.ap.authmode = WIFI_AUTH_OPEN;
 
     esp_wifi_stop();
-    esp_err_t err = esp_wifi_set_mode(keep_sta ? WIFI_MODE_APSTA : WIFI_MODE_AP);
+    // Always keep STA interface initialized alongside AP so /api/wifi/scan works in AP setup mode.
+    esp_err_t err = esp_wifi_set_mode(WIFI_MODE_APSTA);
     if (err == ESP_OK) {
         err = esp_wifi_set_config(WIFI_IF_AP, &ap_cfg);
     }
