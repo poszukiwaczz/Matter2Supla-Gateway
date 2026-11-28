@@ -4,6 +4,16 @@ Mostek **Matter (Thread / Wi-Fi / LAN) → SUPLA Cloud + MQTT (Home Assistant Di
 
 ---
 
+## Szybki start w 5 krokach
+
+1. **Przygotuj komputer i sprawdź płytkę S3:** zainstaluj `esptool` (lub użyj przeglądarkowego [esptool-js](https://espressif.github.io/esptool-js/)) i sprawdź `flash-id` — wymagane `16MB Flash` + `8MB PSRAM` ([sekcja 0 i 1](docs/INSTRUKCJA-WGRYWANIA.md#0-przygotowanie-komputera)).
+2. **Pobierz 2 pliki z [Releases](../../releases):** `*-FULL-FLASH-0x0.bin` dla **ESP32-S3** (`v0.3.9`) oraz `*-FULL-FLASH-0x0.bin` dla **Twojej płytki radiowej** z tabeli poniżej.
+3. **Wgraj najpierw radio, potem S3** pod adres **`0x0`** (każdą płytkę osobno; [sekcja 3](docs/INSTRUKCJA-WGRYWANIA.md#3-pierwsza-instalacja-na-czystych-płytkach-krok-po-kroku)).
+4. **Połącz płytki** według jednego z 3 schematów obrazkowych dla swojego wariantu ([sekcja 3 pkt 6](docs/INSTRUKCJA-WGRYWANIA.md#3-pierwsza-instalacja-na-czystych-płytkach-krok-po-kroku)).
+5. **Skonfiguruj bramkę:** połącz się z Wi-Fi **`Matter-GW-XXXX`** (w ciągu 15 min od startu) → otwórz **`https://192.168.4.1`** → zaloguj się hasłem **`admin`** → ustaw własne hasło i połącz z domowym Wi-Fi 2,4 GHz ([sekcja 4](docs/INSTRUKCJA-WGRYWANIA.md#4-pierwsze-uruchomienie)).
+
+---
+
 ## Najważniejsze możliwości
 
 - **Obsługa urządzeń Matter:** Matter over Thread, Matter over Wi-Fi oraz urządzeń już obecnych w LAN (Multi-Admin) — przekaźniki, gniazdka z pomiarem energii, czujniki temperatury/wilgotności, kontaktrony, czujniki ruchu i baterii.
