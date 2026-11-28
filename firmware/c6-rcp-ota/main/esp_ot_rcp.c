@@ -1,8 +1,8 @@
 #include "sdkconfig.h"
 #include "driver/gpio.h"
-#if CONFIG_IDF_TARGET_ESP32C6
+#if CONFIG_IDF_TARGET_ESP32C6 || CONFIG_IDF_TARGET_ESP32C5
 #include "soc/usb_serial_jtag_struct.h"
-#if !CONFIG_M2S_RCP_BOARD_XIAO_C6
+#if CONFIG_IDF_TARGET_ESP32C6 && !CONFIG_M2S_RCP_BOARD_XIAO_C6
 #include "driver/rmt_tx.h"
 #include "esp_rom_sys.h"
 #endif
@@ -102,8 +102,13 @@ void app_main(void)
     ESP_ERROR_CHECK(gpio_reset_pin(GPIO_NUM_12));
     ESP_ERROR_CHECK(gpio_reset_pin(GPIO_NUM_13));
 #elif CONFIG_OPENTHREAD_UART_PIN_MANUAL
-    // Edge UART1 pins (e.g. Seeed Studio XIAO ESP32-C5: D6=GPIO11 TX, D7=GPIO12 RX).
-    // Keep native USB-C Serial/JTAG active for flashing and diagnostics.
+#if CONFIG_IDF_TARGET_ESP32C5 && (CONFIG_OPENTHREAD_UART_RX_PIN == 13 || CONFIG_OPENTHREAD_UART_TX_PIN == 14)
+    // XIAO ESP32-C5 via USB-C solder plug (D- RX13 / D+ TX14): release USB PHY first.
+    USB_SERIAL_JTAG.conf0.dp_pullup = 0;
+    USB_SERIAL_JTAG.conf0.usb_pad_enable = 0;
+#endif
+    // Edge UART1 pins (e.g. Seeed Studio XIAO ESP32-C5: D6=GPIO11 TX, D7=GPIO12 RX)
+    // or USB-C solder plug pins (RX13/TX14).
     ESP_ERROR_CHECK(gpio_reset_pin(CONFIG_OPENTHREAD_UART_RX_PIN));
     ESP_ERROR_CHECK(gpio_reset_pin(CONFIG_OPENTHREAD_UART_TX_PIN));
 #endif

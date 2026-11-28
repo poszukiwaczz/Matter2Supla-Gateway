@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('c6-4mb', 'c6-8mb', 'xiao-c6', 'xiao-c6-usb', 'xiao-c5')]
+    [ValidateSet('c6-4mb', 'c6-8mb', 'xiao-c6', 'xiao-c6-usb', 'xiao-c5', 'xiao-c5-usb')]
     [string]$Board = '',
     [ValidateSet('esp32c6', 'esp32c5')]
     [string]$Target = 'esp32c6',
@@ -18,7 +18,8 @@ $profiles = @{
     'c6-8mb'  = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.esp32c6_8mb'; work = 'lab-work\c6-8mb-rcp-2xota-scratch';  out = 'build-artifacts\c6-8mb-rcp-2xota';  prefix = 'Matter2Supla-RCP-C6-8MB';   chip = 13 }
     'xiao-c6'     = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.xiao_c6';     work = 'lab-work\xiao-c6-rcp-2xota-scratch';     out = 'build-artifacts\xiao-c6-rcp-2xota';     prefix = 'Matter2Supla-RCP-C6-XIAO';     chip = 13 }
     'xiao-c6-usb' = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.xiao_c6_usb'; work = 'lab-work\xiao-c6-usb-rcp-2xota-scratch'; out = 'build-artifacts\xiao-c6-usb-rcp-2xota'; prefix = 'Matter2Supla-RCP-C6-XIAO-USB'; chip = 13 }
-    'xiao-c5' = @{ target = 'esp32c5'; defaults = 'sdkconfig.defaults.esp32c5';     work = 'lab-work\c5-xiao-rcp-2xota-scratch'; out = 'build-artifacts\c5-xiao-rcp-2xota'; prefix = 'Matter2Supla-RCP-C5-XIAO';  chip = 23 }
+    'xiao-c5'     = @{ target = 'esp32c5'; defaults = 'sdkconfig.defaults.esp32c5';     work = 'lab-work\c5-xiao-rcp-2xota-scratch';     out = 'build-artifacts\c5-xiao-rcp-2xota';     prefix = 'Matter2Supla-RCP-C5-XIAO';     chip = 23 }
+    'xiao-c5-usb' = @{ target = 'esp32c5'; defaults = 'sdkconfig.defaults.xiao_c5_usb'; work = 'lab-work\xiao-c5-usb-rcp-2xota-scratch'; out = 'build-artifacts\xiao-c5-usb-rcp-2xota'; prefix = 'Matter2Supla-RCP-C5-XIAO-USB'; chip = 23 }
 }
 $p = $profiles[$Board]
 $idfTarget = $p.target
