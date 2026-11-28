@@ -21,6 +21,7 @@ esp_err_t update(httpd_req_t*);
 esp_err_t update_rcp(httpd_req_t*);
 void apply_pending_rcp_update();
 void rcp_ota_status(char (&out)[96]);
+void rcp_version(char (&out)[256]);
 bool rcp_ota_verification_pending();
 void rcp_ota_observe(const char *version);
 esp_err_t rollback(httpd_req_t*);
