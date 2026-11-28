@@ -111,20 +111,26 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 ## 5. Gdy S3 „nic nie sieje” (brak sieci `Matter-GW-XXXX`)
 
 1. Podłącz komputer **wyłącznie do gniazda UART/COM na S3** (natywne gniazdo USB S3 jest przełączone na UART1 do C6 i nie wysyła logów), otwórz monitor portu szeregowego na **`115200 8N1`** i naciśnij **RST**.
-2. **`Failed to reset co-processor` / `Wait for response timeout` (w `0.3.5`):** radio C6 nie odpowiada — sprawdź, czy na C6 jest wgrany właściwy plik, czy kabel USB-C ma linie danych (D+/D-), czy nie są zamienione TX/RX oraz czy C6 ma zasilanie. W `0.3.6` i `0.4.5` AP `Matter-GW-XXXX` startuje mimo braku C6.
+2. **`Failed to reset co-processor` / `Wait for response timeout` (w `0.3.5`):** radio nie odpowiada — sprawdź, czy na radiu jest wgrany właściwy plik dla danej płytki, czy kabel USB-C ma linie danych (D+/D-), czy nie są zamienione TX/RX oraz czy radio ma zasilanie. W **`0.3.9` i `0.4.7`** sieć `Matter-GW-XXXX` i panel HTTPS startują mimo braku radia, a po jego podłączeniu Thread rusza automatycznie bez restartu S3.
 3. **Błędy PSRAM lub ciągły restart przed logami aplikacji:** użyta płytka S3 to nie `N16R8` (brak 8 MB Octal PSRAM lub inny flash niż 16 MB).
 4. **Brak jakichkolwiek logów na UART:** sprawdź, czy na płytkę wgrano `*-FULL-FLASH-0x0.bin` pod `0x0` (a nie `*-APP.bin` pod `0x0`).
 
 ---
 
-## 6. Aktualizacja ESP32-S3 przez panel WWW (OTA — zalecana)
+## 6. Aktualizacja przez panel WWW (OTA — zalecana)
 
+### 6.1. Aktualizacja bramki ESP32-S3
 1. Zaloguj się do panelu bramki (`https://<IP-bramki>`), wejdź w **OTA i kopie** i najpierw pobierz **szyfrowaną kopię zapasową NVS**.
 2. Wskaż podpisany plik `Matter2Supla-<wersja>-S3-N16R8-OTA.m2s` i kliknij **Aktualizuj S3**.
-3. Po restarcie bramka uruchomi się z drugiego slotu OTA (`ota_0` ↔ `ota_1`) i automatycznie zatwierdzi nową wersję jako `VALID` po **90 s** (gdy działa Wi-Fi, SUPLA/Matter i C6) albo po **180 s** (gdy S3 i sieć są zdrowe, a C6 nie odpowiada). Bez zatwierdzenia następuje automatyczny rollback po **600 s**.
+3. Po restarcie bramka uruchomi się z drugiego slotu OTA (`ota_0` ↔ `ota_1`) i automatycznie zatwierdzi nową wersję jako `VALID` po **90 s** (gdy działa Wi-Fi, SUPLA/Matter i radio) albo po **180 s** (gdy S3 i sieć są zdrowe, a radio nie odpowiada). Bez zatwierdzenia następuje automatyczny rollback po **600 s**.
 4. **Blokada downgrade:** bramka odrzuca paczki `.m2s` z tym samym lub niższym numerem `FW_BUILD` niż obecnie działający (dotyczy również przebudowanych wydań z tym samym numerem buildu — wtedy wymagana jest aktualizacja kablem lub wyższy numer wersji).
 5. **Przejście `0.4.x → 0.3.x`:** jeśli na `0.4.x` przekroczono 32 urządzenia, rejestr `registry_v2` nie zostanie odczytany przez `0.3.x`. Zawsze wykonaj kopię zapasową przed powrotem.
 6. Po aktualizacji odśwież panel przeglądarki skrótem **`Ctrl+F5`**.
+
+### 6.2. Zdalna aktualizacja radia Thread (C6 / XIAO) przez S3 (od `0.3.9` / `0.4.7`)
+1. Wymaga jednorazowego wgrania po USB obrazu radia z układem **`2×OTA`** (`*-FULL-FLASH-0x0.bin` dla Twojej płytki).
+2. W panelu bramki wejdź w **OTA i kopie**, wybierz podpisany plik `Matter2Supla-RCP-...-OTA.m2s` odpowiadający **Twojemu modelowi płytki i sposobowi podłączenia** i kliknij **Aktualizuj radio C6**.
+3. S3 zapisze pakiet w buforze `rcp_fw`, zrestartuje się, prześle obraz do drugiego slotu radia po `UART1` (~2–3 s) i uruchomi radio z nowego slotu. Po 30 s poprawnej pracy Threada w zakładce **Diagnostyka** (oraz na **Pulpicie**) pojawi się potwierdzona wersja **`m2s-rcp:<build>:<slot>:v`** (np. `m2s-rcp:10102:1:v`). W razie błędu radio samoczynnie wraca do poprzedniego slotu.
 
 ---
 
@@ -145,9 +151,13 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 # Sama weryfikacja kompilacji (bez klucza, bez tworzenia paczki i bez zużycia FW_BUILD)
 .\scripts\Build-Release.ps1 -CompileOnly
 
-# Radio Thread RCP (2xOTA): ESP32-C6 lub Seeed Studio XIAO ESP32-C5
-.\scripts\Build-C6-RcpOta.ps1 -Target esp32c6
-.\scripts\Build-C6-RcpOta.ps1 -Target esp32c5
+# Radio Thread RCP (2xOTA) — wybierz profil płytki:
+.\scripts\Build-C6-RcpOta.ps1 -Board c6-4mb       # ESP32-C6 DevKitM-1 (4 MB)
+.\scripts\Build-C6-RcpOta.ps1 -Board c6-8mb       # ESP32-C6 N8 (8 MB)
+.\scripts\Build-C6-RcpOta.ps1 -Board xiao-c6-usb  # Seeed Studio XIAO ESP32-C6 (wtyk USB-C)
+.\scripts\Build-C6-RcpOta.ps1 -Board xiao-c6      # Seeed Studio XIAO ESP32-C6 (piny D6/D7)
+.\scripts\Build-C6-RcpOta.ps1 -Board xiao-c5-usb  # Seeed Studio XIAO ESP32-C5 (wtyk USB-C)
+.\scripts\Build-C6-RcpOta.ps1 -Board xiao-c5      # Seeed Studio XIAO ESP32-C5 (piny D6/D7)
 ```
 
 - Parametr `-SigningKey` domyślnie wskazuje `private/update-signing-key.pem` (plik lokalny, wykluczony z Git).
