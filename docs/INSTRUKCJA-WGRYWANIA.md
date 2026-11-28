@@ -92,10 +92,10 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    - **Seeed Studio XIAO (`*-XIAO-USB-*`):** po wgraniu obrazu z dopiskiem `-USB` gniazdo USB-C na XIAO zostaje przełączone na komunikację UART z S3 (USB PHY wyłączone), więc po podpięciu do komputera port COM **nie pojawi się sam** — to normalne zachowanie, płytka nie jest uszkodzona. Aby ponownie wgrać XIAO po USB-C: **odłącz XIAO od S3, przytrzymaj przycisk BOOT, podepnij kabel USB-C do komputera, puść BOOT** (tryb pobierania z ROM działa zawsze) i uruchom `esptool … write-flash 0x0 …`. Zwykłe aktualizacje radia po pierwszym wgraniu wykonuj już z panelu S3 (`*-OTA.m2s`), bez podpinania XIAO do komputera.
 6. **Połącz płytki S3 ↔ radio (wybierz odpowiedni schemat dla swoich płytek):**
 
-   #### Wariant 1 — Zwykłe DevKity: ESP32-S3 N16R8 + ESP32-C6 DevKitM-1 (4 MB / N8 8 MB)
-   Kabel **USB-C ↔ USB-C z liniami danych (D+/D-)** wpięty w **natywne gniazda USB** obu płytek (nie w `UART/COM`), w trybie **Single-USB** (1 zasilacz, zwarta zworka `USB-OTG`) lub **2 osobne zasilania** (bez lutowania):
+   #### Wariant 1 — Zwykłe DevKity: ESP32-S3 N16R8 + ESP32-C6 DevKit (M-1 / C-1, 4 MB lub N8 8 MB)
+   Kabel **USB-C ↔ USB-C z liniami danych (D+/D-)** wpięty w **natywne gniazda USB** obu płytek (nie w `UART/COM`), w trybie **Single-USB** (1 zasilacz, zwarta zworka `USB-OTG`) lub **2 osobne zasilania** (bez lutowania). Schemat dotyczy zarówno **ESP32-C6-DevKitM-1**, jak i **ESP32-C6-DevKitC-1** (oba modele mają ten sam układ gniazd `UART` i `USB`):
 
-![Schemat podłączenia ESP32-S3 N16R8 z ESP32-C6 DevKitM-1 (Single-USB i 2 zasilacze)](images/schemat-s3-devkit-c6.png)
+![Schemat podłączenia ESP32-S3 N16R8 z ESP32-C6 DevKit M-1 / C-1 (Single-USB i 2 zasilacze)](images/schemat-s3-devkit-c6.png)
 
    #### Wariant 2 — Seeed Studio XIAO ESP32-C6 / XIAO ESP32-C5 przez wtyk USB-C do lutowania (obudowa SUPLA)
    Zalecane dla XIAO — bez lutowania na bocznych pinach XIAO (obrazy `*-XIAO-USB-*`):
