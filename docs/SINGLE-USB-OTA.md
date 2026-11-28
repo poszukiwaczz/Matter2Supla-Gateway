@@ -1,64 +1,57 @@
-# Matter2Supla — Wersja Single-USB (`0.4.1-singleusb` + C6 `2×OTA` RCP)
-> Aktualne wersje i gotowe pliki: [README.md](../README.md) oraz [GitHub Releases](../../releases). Ten dokument opisuje architekturę zdalnego OTA radia RCP po UART1.
+# Matter2Supla — Zdalna aktualizacja radia Thread (C6 / XIAO) przez S3 (UART1 2×OTA)
 
-**Pełna zdalna aktualizacja obu płytek (ESP32-S3 i ESP32-C6) z panelu WWW bramki po JEDNYM kabelku USB-C ↔ USB-C — bez żadnych dodatkowych przewodów `EN`/`BOOT`!**
+> Aktualne wersje i gotowe pliki: [README.md](../README.md) oraz [GitHub Releases](../../releases). Od wersji **`0.3.9`** (32 urz.) i **`0.4.7`** (64 urz.) zdalne OTA radia jest **włączone domyślnie** w każdym wydaniu S3 (nie ma już osobnego wariantu `-singleusb`).
 
----
-
-## 1. Połączenie sprzętowe (1 kabelek USB-C ↔ USB-C)
-
-1. **Zlutuj zworkę `USB-OTG` (IN-OUT) na spodzie płytki ESP32-S3 N16R8.**
-   - Zwiera ona diodę na gnieździe `USB` (`OTG`) płytki S3, dzięki czemu szyna `5V` z portu `COM` w S3 zasila bezpośrednio płytkę C6.
-2. **Zasilacz 5 V (min. `5V / 1.5–2A`)** podłączasz wyłącznie do portu **`COM` (`UART`)** na płytce **ESP32-S3**.
-3. **Krótki, zwykły kabel danych USB-C ↔ USB-C (2.0, bez chipa e-Marker PD)** spina gniazdo **`USB` (`OTG`)** na S3 z gniazdem **`USB`** na C6:
-   - Płynie nim jednocześnie zasilanie `5V / GND` dla C6 oraz magistrala `UART1 2 Mb/s` (`S3 TX19/RX20` ↔ `C6 RX12/TX13`).
-4. **WAŻNA ZASADA BEZPIECZEŃSTWA:** Po zlutowaniu zworki `USB-OTG` **nigdy nie podłączaj drugiego zasilacza ani komputera do płytki C6**, gdy obie płytki są spięte kablem USB-C ↔ USB-C! (Jeśli kiedyś chcesz podpiąć C6 do komputera, najpierw rozepnij kabelek S3 ↔ C6.)
+**Pełna zdalna aktualizacja obu płytek (ESP32-S3 oraz radia ESP32-C6 / XIAO ESP32-C6 / XIAO ESP32-C5) z panelu WWW bramki po samych liniach UART1 — bez dodatkowych przewodów `EN`/`BOOT`!**
 
 ---
 
-## 2. Jak działa zdalna aktualizacja C6 po samym kablu UART1 (Opcja B — 2×OTA + Rollback)
+## 1. Połączenie sprzętowe
 
-### Tablica partycji ESP32-C6 (`partitions.csv`, działa na C6 4 MB i 8 MB)
+Obsługiwane są oba warianty montażu (szczegóły i schemat graficzny: [INSTRUKCJA-WGRYWANIA.md](INSTRUKCJA-WGRYWANIA.md#3-pierwsza-instalacja-na-czystych-płytkach-krok-po-kroku)):
+1. **ESP32-C6 DevKitM (4 MB / N8 8 MB) kablem USB-C ↔ USB-C:** krótki kabel danych (D+/D-) między gniazdami natywnymi obu płytek; przy jednym zasilaczu (podpiętym do portu `COM`/`UART` na S3) wymagana jest zwarta zworka **`USB-OTG`** na spodzie S3.
+2. **Seeed Studio XIAO ESP32-C6 / XIAO ESP32-C5 przez wtyk USB-C do lutowania (lub piny `D6`/`D7`):** 4 przewody (`5Vin`, `GND`, `GPIO19`, `GPIO20`); przy jednym zasilaczu wymagana jest zwarta zworka **`IN-OUT`** na S3.
+3. **Zasada bezpieczeństwa:** **nigdy nie łącz linii `5V` między płytkami, jeśli obie mają podpięte własne kable USB.** Przy podpięciu przewodami do `GPIO19`/`GPIO20` pozostaw natywne gniazdo `USB-OTG` na S3 wolne.
+
+---
+
+## 2. Jak działa zdalna aktualizacja radia po UART1 (`2×OTA` + Rollback)
+
+### Tablica partycji radia (`firmware/c6-rcp-ota/partitions.csv`, działa na 4 MB i 8 MB Flash)
 | Partycja | Offset | Rozmiar | Rola |
 |---|---|---|---|
 | `nvs` | `0x9000` | `24 KB` | Pamięć nieulotna |
 | `phy_init` | `0xf000` | `4 KB` | Kalibracja RF |
 | `otadata` | `0x10000` | `8 KB` | Wybór aktywnego slotu OTA + stan `PENDING_VERIFY` |
-| `ota_0` | `0x20000` | `1536 KB` | Pierwszy slot aplikacji RCP (~320 KB zajęte) |
+| `ota_0` | `0x20000` | `1536 KB` | Pierwszy slot aplikacji RCP (~260–280 KB zajęte) |
 | `ota_1` | `0x1A0000` | `1536 KB` | Drugi slot aplikacji RCP (dla zdalnego OTA i rollbacku) |
 
-### Przebieg zdalnej aktualizacji C6 z panelu WWW S3
-1. W zakładce **Aktualizacja i kopie** w panelu WWW wybierasz podpisany pakiet **`Matter2Supla-RCP-C6-*.m2s`** (ten sam przycisk co dla aktualizacji S3 — WebUI automatycznie rozpoznaje nagłówek **`M2SRCP1`** dla C6 vs **`M2SOTA3`** dla S3!).
-2. **S3 weryfikuje podpis ECDSA P-256 i sumę SHA-256**, zapisuje obraz C6 w swojej wbudowanej partycji buforowej **`rcp_fw` (600 KB)** z nagłówkiem `PENDING` i wykonuje restart S3.
+### Przebieg zdalnej aktualizacji radia z panelu WWW S3
+1. W zakładce **OTA i kopie** w panelu WWW wybierasz podpisany pakiet **`Matter2Supla-RCP-*-OTA.m2s`** dopasowany do Twojej płytki i klikasz przycisk **Aktualizuj radio C6** (`POST /api/gateway/update-rcp`).
+2. **S3 weryfikuje podpis ECDSA P-256, nagłówek `M2SRCP1` (`chip=13` dla ESP32-C6 lub `chip=23` dla ESP32-C5) i sumę SHA-256**, zapisuje obraz w partycji buforowej **`rcp_fw` (600 KB)** ze stanem `PENDING` i wykonuje restart S3.
 3. **Na starcie S3 (przed uruchomieniem OpenThread/Matter):**
-   - `gateway::apply_pending_rcp_update()` otwiera `UART1 (TX19/RX20 @ 2 Mb/s)`.
-   - S3 wysyła standardową ramkę HDLC **Spinel `CMD_RESET(SPINEL_RESET_PLATFORM)`** → działające C6 natychmiast wykonuje `esp_restart()`.
-   - Po restarcie C6 wchodzi w **750 ms okno startowe OTA** (`rcp_uart_ota_boot_window()`, które przy normalnym starcie natychmiast się zamyka po pierwszym bajcie Spinel `0x7E`). Uwaga: przy równoległym starcie S3 i C6 w wariancie `singleusb` (`0.4.5+`) okno OTA 750 ms może sporadycznie opóźnić inicjalizację Threada o jeden cykl odświeżania (~15 s), po czym Thread wstaje automatycznie.
-   - S3 puka ramką `M2SO / RCP_PKT_KNOCK`, C6 odpowiada `RCP_PKT_READY`, a S3 przesyła obraz blokami po `1024 B` z kontrolą **CRC32** i ponawianiem (ok. **2–3 sekundy** dla ~320 KB!).
-   - C6 zapisuje obraz do **nieaktywnego slotu `ota_0`/`ota_1`**, sprawdza pełne **SHA-256** całego obrazu, wywołuje `esp_ota_end()` + `esp_ota_set_boot_partition()` i restartuje się do nowej wersji.
-4. **Automatyczny Rollback na C6 (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`):**
-   - Po starcie nowej wersji C6 uruchamia OpenThread i wątek `rcp_ota_confirm_task`, który po **30 sekundach** stabilnej pracy bez awarii zatwierdza nowy slot (`esp_ota_mark_app_valid_cancel_rollback()`).
-   - Jeśli nowe firmware C6 zawiesiłoby się lub wpadło w panikę — bootloader C6 **samoczynnie cofnie się do poprzedniego sprawnego slotu `ota_0`/`ota_1`!**
-   - Wynik ostatniej aktualizacji C6 jest widoczny w `/api/gateway/diagnostics` w polu `s3_c6.rcp_ota_status` (`idle` / `done:<wersja>` / `failed...`).
+   - `gateway::apply_pending_rcp_update()` otwiera `UART1 (TX19/RX20 @ 2 Mb/s)` (limit transferu 45 s).
+   - S3 wysyła ramkę HDLC **Spinel `CMD_RESET(SPINEL_RESET_PLATFORM)`** → działające radio wykonuje `esp_restart()`.
+   - Po restarcie radio wchodzi w **750 ms okno startowe OTA** (`rcp_uart_ota_boot_window()`, przy zwykłym starcie zamykane natychmiast po pierwszym bajcie Spinel `0x7E`).
+   - S3 puka ramką `M2SO / RCP_PKT_KNOCK`, radio odpowiada `RCP_PKT_READY` (z numerem aktualnego `build` i slotu — odrzucając downgrade `<= current_build`), a S3 przesyła obraz blokami po `1024 B` z kontrolą **CRC32** (~**2,3 s** dla ~267 KB, potwierdzone na sprzęcie).
+   - Radio zapisuje obraz do nieaktywnego slotu `ota_0`/`ota_1`, sprawdza pełne **SHA-256** oraz zgodność chipa w `esp_ota_end()`, ustawia nowy slot startowy i restartuje się.
+4. **Automatyczna weryfikacja i Rollback (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`):**
+   - S3 zapisuje stan `verifying` **przed** wysłaniem `COMMIT`, a po starcie OpenThread odczytuje rzeczywisty string wersji z radia po Spinelu (`m2s-rcp:<build>:<slot>:<health>`, np. `m2s-rcp:10102:1:v`).
+   - Radio zatwierdza nowy slot (`esp_ota_mark_app_valid_cancel_rollback() == ESP_OK`) dopiero po **30 sekundach** ciągłej aktywnej pracy łącza `otLinkRawIsEnabled()`.
+   - Jeśli nowy obraz się zawiesi lub nie uruchomi łącza — bootloader radia **samoczynnie wraca do poprzedniego slotu**, a S3 raportuje w `/api/gateway/diagnostics` (`s3_c6.rcp_ota_status`): `confirmed:<build>:ota_<slot>`, `rolled_back:<build>` albo `failed...`.
 
 ---
 
-## 3. Jednorazowe przygotowanie przed montażem w docelowym miejscu
+## 3. Jednorazowe przygotowanie przed montażem
 
-1. **Jednorazowo po USB z komputera wgraj na ESP32-C6 obraz fabryczny 2×OTA (`0x0`):**
-   - Plik: `do-wgrania\Matter2Supla-RCP-C6-1.0.0-2xOTA-FACTORY-0x0.bin`
-   - Komenda (na porcie COM płytki C6, z rozpiętym kablem S3 ↔ C6):
-     ```powershell
-     python -m esptool --chip esp32c6 -p COMx -b 460800 write-flash 0x0 Matter2Supla-RCP-C6-1.0.0-2xOTA-FACTORY-0x0.bin
-     ```
-2. **Wgraj na ESP32-S3 firmware `0.4.1-singleusb` (`FW_BUILD 40101`):**
-   - Zdalnie przez panel WWW (plik `do-wgrania\Matter2Supla-0.4.1-singleusb-S3-N16R8-OTA.m2s`) albo po USB (`USB-UPDATE-0x10000.bin`).
-3. **Od tej chwili każdą kolejną aktualizację S3 (`M2SOTA3`) i C6 (`M2SRCP1`) wgrywasz już wyłącznie zdalnie przez panel WWW bramki!**
+1. **Jednorazowo po USB z komputera wgraj na radio pełny obraz `2×OTA` pod `0x0`** (właściwy plik dla Twojej płytki z [INSTRUKCJA-WGRYWANIA.md](INSTRUKCJA-WGRYWANIA.md#3-pierwsza-instalacja-na-czystych-płytkach-krok-po-kroku), np. `Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin` lub `Matter2Supla-RCP-C6-XIAO-USB-1.1.2-c6-ota-FULL-FLASH-0x0.bin`).
+2. **Wgraj na ESP32-S3 firmware `0.3.9` lub `0.4.7`** (po USB `*-FULL-FLASH-0x0.bin` na czystą płytkę albo przez OTA `*-OTA.m2s` na działającą bramkę).
+3. **Od tej chwili każdą kolejną aktualizację S3 (`M2SOTA3`) i radia (`M2SRCP1`) wykonujesz zdalnie z panelu WWW.**
 
 ---
 
-## 4. Zawartość podfolderu `single-usb-rcp-ota/`
-- `firmware/c6-rcp-ota/` — kompletne źródła ESP32-C6 RCP z tablicą `2×OTA`, `rcp_uart_ota.c`, `rcp_uart_ota_proto.h` i automatycznym rollbackiem.
-- `firmware/controller/` z `CONFIG_M2S_SINGLE_USB_RCP_OTA=y` — S3 z `rcp_uart_ota_host.cpp`, trasą `/api/gateway/update-rcp` i uploaderem `.m2s` w `www/gateway.js` (od 22.11.2026 jedno drzewo, osobna kopia usunięta).
-- `scripts/Build-C6-RcpOta.ps1`, `scripts/Build-RcpUpdate.py` (C6) oraz `scripts/Build-Release.ps1 -Variant singleusb` (S3).
-- `do-wgrania/` — skompilowane i podpisane gotowe binarki dla S3 i C6 + `SHA256SUMS.txt`.
+## 4. Pliki źródłowe w repozytorium
+- `firmware/c6-rcp-ota/` — źródła radia Thread RCP `2×OTA` (6 profili płytkowych: `c6-4mb`, `c6-8mb`, `xiao-c6-usb`, `xiao-c6`, `xiao-c5-usb`, `xiao-c5`).
+- `firmware/rcp-ota-common/rcp_uart_ota_proto.h` — wspólny nagłówek protokołu UART1 OTA dla S3 i radia.
+- `firmware/controller/main/rcp_uart_ota_host.cpp` — host OTA po stronie S3 (`CONFIG_M2S_SINGLE_USB_RCP_OTA=y`, zawsze włączone).
+- `scripts/Build-C6-RcpOta.ps1`, `scripts/Build-RcpUpdate.py` (radio) oraz `scripts/Build-Release.ps1` (S3).
