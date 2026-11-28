@@ -727,6 +727,9 @@ esp_err_t api_status_get(httpd_req_t *req)
     cJSON_AddStringToObject(p,"message",status.message);
     cJSON_AddNumberToObject(p,"elapsed",elapsed);
     cJSON_AddStringToObject(sys,"version",FW_VERSION);
+    char rcp_ver[256]{};
+    gateway::rcp_version(rcp_ver);
+    cJSON_AddStringToObject(sys,"rcp_version",rcp_ver);
     cJSON_AddNumberToObject(sys,"uptime",esp_timer_get_time()/1000000);
     cJSON_AddNumberToObject(sys,"heap",esp_get_free_heap_size());
     cJSON_AddNumberToObject(sys,"devices",devices_count());

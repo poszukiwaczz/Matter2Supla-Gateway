@@ -197,6 +197,7 @@
       if (activeTab() === "supla") { loadSupla(); }
       var s = j.system || {};
       $("sys-ver").textContent = s.version || "—";
+      if ($("sys-rcp")) $("sys-rcp").textContent = s.rcp_version || "—";
       $("sys-up").textContent = fmtUptime(s.uptime);
       $("sys-heap").textContent = s.heap ? Math.round(s.heap / 1024) + " kB" : "—";
       $("sys-dev").textContent = s.devices != null ? s.devices : "—";

@@ -441,6 +441,12 @@ esp_err_t thread_channel_save(httpd_req_t *req)
     return reply(req, status, message);
 }
 
+void rcp_version(char (&out)[256]){
+ portENTER_CRITICAL(&guard);
+ snprintf(out,sizeof(out),"%s",radio.version);
+ portEXIT_CRITICAL(&guard);
+}
+
 esp_err_t diagnostics(httpd_req_t *req){ const size_t ram_total=heap_caps_get_total_size(MALLOC_CAP_INTERNAL),ram_free=heap_caps_get_free_size(MALLOC_CAP_INTERNAL),psram_total=heap_caps_get_total_size(MALLOC_CAP_SPIRAM),psram_free=heap_caps_get_free_size(MALLOC_CAP_SPIRAM);auto *j=cJSON_CreateObject();if(!j){return ESP_ERR_NO_MEM;}
 Radio r;portENTER_CRITICAL(&guard);r=radio;portEXIT_CRITICAL(&guard);const auto now=esp_timer_get_time();
  cJSON_AddStringToObject(j,"firmware",FW_VERSION);cJSON_AddNumberToObject(j,"uptime_s",now/1000000);cJSON_AddNumberToObject(j,"reset_reason",esp_reset_reason());
