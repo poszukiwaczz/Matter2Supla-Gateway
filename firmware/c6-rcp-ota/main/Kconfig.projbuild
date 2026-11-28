@@ -18,4 +18,13 @@ menu "OpenThread RCP Example"
         default 5
         range 0 25
 
+    config M2S_RCP_BOARD_XIAO_C6
+        bool "Seeed Studio XIAO ESP32-C6 board (RF switch GPIO3/GPIO14, keep USB-C)"
+        default n
+
+    config M2S_XIAO_C6_EXT_ANTENNA
+        bool "Use external u.FL antenna on XIAO ESP32-C6 (GPIO14=HIGH)"
+        depends on M2S_RCP_BOARD_XIAO_C6
+        default n
+
 endmenu

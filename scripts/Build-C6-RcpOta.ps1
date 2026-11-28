@@ -1,4 +1,6 @@
 param(
+    [ValidateSet('c6-4mb', 'c6-8mb', 'xiao-c6', 'xiao-c5')]
+    [string]$Board = '',
     [ValidateSet('esp32c6', 'esp32c5')]
     [string]$Target = 'esp32c6',
     [string]$EspRoot = 'C:\esp'
@@ -6,14 +8,27 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $src = Join-Path $root 'firmware\c6-rcp-ota'
-$isC5 = ($Target -eq 'esp32c5')
-$work = Join-Path $EspRoot ($(if ($isC5) { 'lab-work\c5-xiao-rcp-2xota-scratch' } else { 'lab-work\c6-rcp-2xota-scratch' }))
-$outDir = Join-Path $root ($(if ($isC5) { 'build-artifacts\c5-xiao-rcp-2xota' } else { 'build-artifacts\c6-rcp-2xota' }))
-$defaultsTarget = "sdkconfig.defaults.$Target"
+
+if (!$Board) {
+    $Board = if ($Target -eq 'esp32c5') { 'xiao-c5' } else { 'c6-4mb' }
+}
+
+$profiles = @{
+    'c6-4mb'  = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.esp32c6';     work = 'lab-work\c6-rcp-2xota-scratch';      out = 'build-artifacts\c6-rcp-2xota';      prefix = 'Matter2Supla-RCP-C6';       chip = 13 }
+    'c6-8mb'  = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.esp32c6_8mb'; work = 'lab-work\c6-8mb-rcp-2xota-scratch';  out = 'build-artifacts\c6-8mb-rcp-2xota';  prefix = 'Matter2Supla-RCP-C6-8MB';   chip = 13 }
+    'xiao-c6' = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.xiao_c6';     work = 'lab-work\xiao-c6-rcp-2xota-scratch'; out = 'build-artifacts\xiao-c6-rcp-2xota'; prefix = 'Matter2Supla-RCP-C6-XIAO';  chip = 13 }
+    'xiao-c5' = @{ target = 'esp32c5'; defaults = 'sdkconfig.defaults.esp32c5';     work = 'lab-work\c5-xiao-rcp-2xota-scratch'; out = 'build-artifacts\c5-xiao-rcp-2xota'; prefix = 'Matter2Supla-RCP-C5-XIAO';  chip = 23 }
+}
+$p = $profiles[$Board]
+$idfTarget = $p.target
+$defaultsTarget = $p.defaults
+$work = Join-Path $EspRoot $p.work
+$outDir = Join-Path $root $p.out
+
 $vh = Get-Content -LiteralPath (Join-Path $src 'main/rcp_ota_version.h') -Raw
-$verPattern = if ($isC5) { 'RCP_OTA_VERSION\s+"([^"]*c5[^"]*)"' } else { 'RCP_OTA_VERSION\s+"([^"]*c6[^"]*)"' }
+$verPattern = if ($idfTarget -eq 'esp32c5') { 'RCP_OTA_VERSION\s+"([^"]*c5[^"]*)"' } else { 'RCP_OTA_VERSION\s+"([^"]*c6[^"]*)"' }
 $rcpVersion = [regex]::Match($vh, $verPattern).Groups[1].Value
-if (!$rcpVersion) { throw "rcp_ota_version.h: missing RCP_OTA_VERSION for $Target" }
+if (!$rcpVersion) { throw "rcp_ota_version.h: missing RCP_OTA_VERSION for $idfTarget" }
 New-Item -ItemType Directory -Path $work, $outDir -Force | Out-Null
 
 # Copy project into clean scratch tree
@@ -30,8 +45,8 @@ $env:CCACHE_DISABLE = '1'
 Push-Location $work
 try {
     Remove-Item "$work\sdkconfig" -Force -ErrorAction SilentlyContinue
-    & idf.py -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;$defaultsTarget" set-target $Target
-    if ($LASTEXITCODE -ne 0) { throw "idf.py set-target $Target failed ($LASTEXITCODE)" }
+    & idf.py -D "SDKCONFIG_DEFAULTS=sdkconfig.defaults;$defaultsTarget" set-target $idfTarget
+    if ($LASTEXITCODE -ne 0) { throw "idf.py set-target $idfTarget failed ($LASTEXITCODE)" }
     & idf.py build
     if ($LASTEXITCODE -ne 0) { throw "idf.py build failed ($LASTEXITCODE)" }
 
@@ -41,21 +56,20 @@ try {
     $flashMode = $flashArgs.flash_settings.flash_mode
     $flashFreq = $flashArgs.flash_settings.flash_freq
 
-    $prefix = if ($isC5) { 'Matter2Supla-RCP-C5-XIAO' } else { 'Matter2Supla-RCP-C6' }
+    $prefix = $p.prefix
     $appBin = Join-Path $outDir "$prefix-$rcpVersion-APP.bin"
     $factoryBin = Join-Path $outDir "$prefix-$rcpVersion-FULL-FLASH-0x0.bin"
     Copy-Item "$work\build\esp_ot_rcp.bin" $appBin -Force
 
-    & python -m esptool --chip $Target merge-bin -o $factoryBin `
+    & python -m esptool --chip $idfTarget merge-bin -o $factoryBin `
         --flash-mode $flashMode --flash-freq $flashFreq --flash-size $flashSize `
         $bootOffset "$work\build\bootloader\bootloader.bin" `
         0x8000 "$work\build\partition_table\partition-table.bin" `
         0x10000 "$work\build\ota_data_initial.bin" `
         0x20000 "$work\build\esp_ot_rcp.bin"
     if ($LASTEXITCODE -ne 0) { throw "esptool merge-bin failed ($LASTEXITCODE)" }
-    Write-Host "$Target 2xOTA RCP build complete (boot=$bootOffset, flash=$flashSize): $appBin & $factoryBin"
+    Write-Host "$Board ($idfTarget) 2xOTA RCP build complete (boot=$bootOffset, flash=$flashSize): $appBin & $factoryBin"
 
-    # Write SHA256SUMS.txt (LF) and manifest.json strictly for this RCP version
     $files = Get-ChildItem $outDir -File | Where-Object { $_.Name -like "*$rcpVersion*" } | Sort-Object Name
     $sums = @()
     $fwList = @()
@@ -68,9 +82,11 @@ try {
     $gitCommit = (& git -C $root rev-parse --short HEAD).Trim()
     $manifest = [ordered]@{
         version = $rcpVersion
+        board = $Board
         build = [int]([regex]::Match($vh, 'RCP_OTA_BUILD\s+(\d+)').Groups[1].Value)
-        target = $Target
-        chip_id = $(if ($isC5) { 23 } else { 13 })
+        target = $idfTarget
+        chip_id = $p.chip
+        flash_size = $flashSize
         git_commit = $gitCommit
         hardware_tests = 'NOT RUN'
         firmware = $fwList

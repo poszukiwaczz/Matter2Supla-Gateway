@@ -1,6 +1,6 @@
 #include "sdkconfig.h"
 #include "driver/gpio.h"
-#if CONFIG_IDF_TARGET_ESP32C6
+#if CONFIG_IDF_TARGET_ESP32C6 && !CONFIG_M2S_RCP_BOARD_XIAO_C6
 #include "driver/rmt_tx.h"
 #include "esp_rom_sys.h"
 #include "soc/usb_serial_jtag_struct.h"
@@ -26,7 +26,7 @@
 
 #define TAG "ot_esp_rcp"
 
-#if CONFIG_IDF_TARGET_ESP32C6
+#if CONFIG_IDF_TARGET_ESP32C6 && !CONFIG_M2S_RCP_BOARD_XIAO_C6
 // Force onboard WS2812 RGB LED (GPIO8 on ESP32-C6-DevKitM-1) to RGB(0,0,0) on boot
 // and hold the data line LOW so power glitches never leave it latched ON.
 static void turn_off_ws2812_pin(gpio_num_t pin)
@@ -70,7 +70,22 @@ static void turn_off_ws2812_pin(gpio_num_t pin)
 
 void app_main(void)
 {
-#if CONFIG_IDF_TARGET_ESP32C6
+#if CONFIG_IDF_TARGET_ESP32C6 && CONFIG_M2S_RCP_BOARD_XIAO_C6
+    // Seeed Studio XIAO ESP32-C6: enable RF antenna switch (GPIO3=LOW)
+    // and select antenna (GPIO14=LOW onboard ceramic, GPIO14=HIGH external u.FL).
+    gpio_reset_pin(GPIO_NUM_3);
+    gpio_set_direction(GPIO_NUM_3, GPIO_MODE_OUTPUT);
+    gpio_set_level(GPIO_NUM_3, 0);
+    gpio_reset_pin(GPIO_NUM_14);
+    gpio_set_direction(GPIO_NUM_14, GPIO_MODE_OUTPUT);
+#if CONFIG_M2S_XIAO_C6_EXT_ANTENNA
+    gpio_set_level(GPIO_NUM_14, 1);
+#else
+    gpio_set_level(GPIO_NUM_14, 0);
+#endif
+    ESP_ERROR_CHECK(gpio_reset_pin(CONFIG_OPENTHREAD_UART_RX_PIN));
+    ESP_ERROR_CHECK(gpio_reset_pin(CONFIG_OPENTHREAD_UART_TX_PIN));
+#elif CONFIG_IDF_TARGET_ESP32C6
     turn_off_ws2812_pin(GPIO_NUM_8);
 
     // The native USB connector carries UART1 (GPIO12 RX / GPIO13 TX).
