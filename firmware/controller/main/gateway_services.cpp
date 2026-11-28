@@ -31,6 +31,7 @@
 #include <memory>
 #include <cstring>
 extern "C" cJSON *supla_bridge_cloud_map();
+extern "C" bool m2s_openthread_is_ready();
 extern "C" bool m2s_try_deferred_thread_start();
 namespace gateway {
 namespace {
@@ -169,8 +170,8 @@ bool services_ok(){
 void work(void*){gateway_worker.store(xTaskGetCurrentTaskHandle());int64_t next=0;for(;;){const auto now=esp_timer_get_time();
  s_rtc_crash.current_uptime_s = static_cast<uint32_t>(now / 1000000);
  if(now>=next){Radio r;portENTER_CRITICAL(&guard);r=radio;portEXIT_CRITICAL(&guard);r.tried=now;
-  if(!esp_openthread_get_instance()) m2s_try_deferred_thread_start();
-  if(esp_openthread_get_instance()&&esp_openthread_lock_acquire(pdMS_TO_TICKS(20))){int8_t power=0;r.result=otPlatRadioGetTransmitPower(esp_openthread_get_instance(),&power);
+  if(!m2s_openthread_is_ready()) m2s_try_deferred_thread_start();
+  if(m2s_openthread_is_ready()&&esp_openthread_lock_acquire(pdMS_TO_TICKS(20))){int8_t power=0;r.result=otPlatRadioGetTransmitPower(esp_openthread_get_instance(),&power);
    if(r.result==ESP_OK){r.good=esp_timer_get_time();r.consecutive_failed=0;const char *v=otPlatRadioGetVersionString(esp_openthread_get_instance());snprintf(r.version,sizeof(r.version),"%s",v?v:"");}
    else {++r.failed;++r.consecutive_failed;}
    auto *c=otLinkGetCounters(esp_openthread_get_instance());if(c){r.tx_delta=c->mTxTotal-r.tx;r.tx=c->mTxTotal;r.cca_delta=c->mTxErrCca-r.cca;r.cca=c->mTxErrCca;r.blocked=radio_blocked(r.tx_delta,r.cca_delta);if(r.blocked)++r.consecutive_cca_blocked;else r.consecutive_cca_blocked=0;r.rx_errors=c->mRxErrFcs+c->mRxErrSec;}
@@ -298,7 +299,7 @@ esp_err_t settings_get(httpd_req_t *req)
     int64_t remaining_ms = -1;
     bool can_change = false, updating = false;
     uint32_t mask = 0;
-    if (auto *instance = esp_openthread_get_instance()) {
+    if (auto *instance = m2s_openthread_is_ready() ? esp_openthread_get_instance() : nullptr) {
         ThreadLock lock;
         if (lock.owned) {
             otOperationalDataset active{}, pending{};
@@ -385,7 +386,7 @@ esp_err_t thread_channel_save(httpd_req_t *req)
 
     MutationLease lease;
     if (!lease.owned || quick_add_pairing_busy()) return reply(req, 409, "Bramka jest zajęta.");
-    auto *instance = esp_openthread_get_instance();
+    auto *instance = m2s_openthread_is_ready() ? esp_openthread_get_instance() : nullptr;
     if (!instance) return reply(req, 503, "Radio Thread jest niedostępne.");
 
     int status = 409;

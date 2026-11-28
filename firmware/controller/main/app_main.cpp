@@ -80,6 +80,7 @@ namespace {
 std::atomic<bool> s_sta_got_ip{false};
 std::atomic<bool> s_thread_br_initialized{false};
 std::atomic<bool> s_rcp_probe_bypass{false};
+std::atomic<bool> s_openthread_ready{false};
 
 uint16_t rcp_hdlc_fcs(const uint8_t *data, size_t len)
 {
@@ -106,7 +107,7 @@ void rcp_hdlc_push(uint8_t *dst, size_t &pos, uint8_t b)
 void try_init_thread_br()
 {
     if (s_thread_br_initialized.load() || !s_sta_got_ip.load()) return;
-    if (!esp_openthread_get_instance()) return;
+    if (!s_openthread_ready.load()) return;
     esp_openthread_set_backbone_netif(esp_netif_get_handle_from_ifkey("WIFI_STA_DEF"));
     esp_openthread_lock_acquire(portMAX_DELAY);
     esp_err_t br_err = esp_openthread_border_router_init();
@@ -132,10 +133,20 @@ void try_init_thread_br()
 
 } // namespace
 
+extern "C" bool m2s_openthread_is_ready()
+{
+    return s_openthread_ready.load();
+}
+
+extern "C" void m2s_openthread_set_ready(bool ready)
+{
+    s_openthread_ready.store(ready);
+}
+
 // Non-blocking Spinel HDLC probe on UART1 so S3 can boot Wi-Fi & HTTPS panel even if C6 is disconnected.
 extern "C" bool m2s_c6_rcp_probe(int max_attempts)
 {
-    if (s_rcp_probe_bypass.load() || esp_openthread_get_instance() != nullptr) return true;
+    if (s_rcp_probe_bypass.load() || s_openthread_ready.load()) return true;
 #if CONFIG_OPENTHREAD_RADIO_SPINEL_UART
     const uart_port_t port = UART_NUM_1;
     const uart_config_t cfg = {
@@ -212,7 +223,7 @@ extern "C" bool m2s_c6_rcp_probe(int max_attempts)
 
 extern "C" bool m2s_try_deferred_thread_start()
 {
-    if (esp_openthread_get_instance() != nullptr) {
+    if (s_openthread_ready.load()) {
         try_init_thread_br();
         return true;
     }
@@ -246,9 +257,11 @@ extern "C" bool m2s_try_deferred_thread_start()
             chip::app::DnssdServer::Instance().StartServer();
         }
     }
-    return esp_openthread_get_instance() != nullptr;
+    return s_openthread_ready.load();
 }
 #else
+extern "C" bool m2s_openthread_is_ready() { return true; }
+extern "C" void m2s_openthread_set_ready(bool) {}
 extern "C" bool m2s_c6_rcp_probe(int) { return true; }
 extern "C" bool m2s_try_deferred_thread_start() { return true; }
 #endif // CONFIG_OPENTHREAD_BORDER_ROUTER

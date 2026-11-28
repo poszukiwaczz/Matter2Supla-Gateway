@@ -480,10 +480,12 @@ struct thread_info_t {
     bool has_dataset;
 };
 
+extern "C" bool m2s_openthread_is_ready();
+
 thread_info_t get_thread_info()
 {
     thread_info_t info = {"disabled", 0, false};
-    if (!esp_openthread_get_instance()) {
+    if (!m2s_openthread_is_ready()) {
         return info;
     }
     if (!esp_openthread_lock_acquire(pdMS_TO_TICKS(30))) {
@@ -518,7 +520,7 @@ bool fetch_dataset(uint8_t *buffer, size_t buffer_size, size_t *out_len)
 {
     bool ok = false;
     otOperationalDatasetTlvs tlvs;
-    if (!esp_openthread_get_instance()) {
+    if (!m2s_openthread_is_ready()) {
         return false;
     }
     if (!esp_openthread_lock_acquire(pdMS_TO_TICKS(100))) {
