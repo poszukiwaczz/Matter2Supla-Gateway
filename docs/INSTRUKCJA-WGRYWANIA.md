@@ -42,10 +42,16 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    ```
 3. Wgraj firmware radia pod adres `0x0`:
    ```powershell
-   # Zalecane dla ESP32-C6 (2xOTA + gaszenie diody RGB WS2812 + zdalne OTA z S3):
+   # ESP32-C6 4 MB (DevKitM-1, 2xOTA + gaszenie WS2812 + zdalne OTA z S3):
    python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin
 
-   # Alternatywnie dla Seeed Studio XIAO ESP32-C5 (8 MB Flash, 2xOTA, piny D6/D7):
+   # ESP32-C6 N8 8 MB (DevKitM / DevKitC-1 N8, 2xOTA + gaszenie WS2812):
+   python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-8MB-1.1.2-c6-ota-FULL-FLASH-0x0.bin
+
+   # Seeed Studio XIAO ESP32-C6 (4 MB, 2xOTA, piny D6/D7, przełącznik RF GPIO3/14):
+   python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-XIAO-1.1.2-c6-ota-FULL-FLASH-0x0.bin
+
+   # Seeed Studio XIAO ESP32-C5 (8 MB, 2xOTA, piny D6/D7, zewnętrzna antena u.FL):
    python -m esptool --chip esp32c5 --port COM7 write-flash 0x0 Matter2Supla-RCP-C5-XIAO-1.1.2-c5-xiao-FULL-FLASH-0x0.bin
 
    # Klasyczne ESP32-C6 (tylko 0.3.5 / bez OTA z panelu S3):
@@ -58,9 +64,21 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    ```
 5. **Gdy programator nie widzi płytki:** przytrzymaj przycisk **BOOT**, naciśnij i puść **RST/EN**, puść **BOOT** i ponów polecenie `esptool`.
 6. **Połącz płytki S3 ↔ radio:**
-   - **ESP32-C6 kablem USB-C z liniami danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (nie w UART/COM), **albo**
-   - **ESP32-C6 przewodami:** `S3 GPIO19 (TX) → C6 GPIO12 (RX)`, `C6 GPIO13 (TX) → S3 GPIO20 (RX)`, `GND ↔ GND` (`UART1 2 Mb/s`), **albo**
-   - **Seeed Studio XIAO ESP32-C5 przewodami:** `S3 GPIO19 (TX) → XIAO D7 (GPIO12, RX)`, `XIAO D6 (GPIO11, TX) → S3 GPIO20 (RX)`, `GND ↔ GND` (pamiętaj o wpięciu anteny w złącze u.FL!).
+   - **ESP32-C6 (4 MB / N8 8 MB) kablem USB-C z liniami danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (nie w UART/COM), **albo** przewodami: `S3 GPIO19 (TX) → C6 GPIO12 (RX)`, `C6 GPIO13 (TX) → S3 GPIO20 (RX)`, `GND ↔ GND` (`UART1 2 Mb/s`).
+   - **Seeed Studio XIAO ESP32-C6 lub XIAO ESP32-C5 przewodami (krawędziowe piny D6/D7 są w tym samym miejscu na obu XIAO!):**
+
+![Schemat podłączenia ESP32-S3 N16R8 z Seeed Studio XIAO ESP32-C6 / ESP32-C5](images/schemat-s3-xiao.svg)
+
+| Pin ESP32-S3 N16R8 | Pin Seeed Studio XIAO | XIAO ESP32-C6 | XIAO ESP32-C5 | Uwagi |
+|---|---|---|---|---|
+| **`5V`** | **`5V`** | zasilanie 5 V | zasilanie 5 V | **Łącz wyłącznie przy jednym zasilaczu (USB w S3).** Odłącz na czas wgrywania XIAO po USB-C. |
+| **`GND`** | **`GND`** | masa | masa | Zawsze wymagane (wspólna masa). |
+| **`GPIO19` (TX)** | **`D7` (RX)** | `GPIO17` | `GPIO12` | Linia danych S3 → XIAO (`UART1 2 Mb/s`). |
+| **`GPIO20` (RX)** | **`D6` (TX)** | `GPIO16` | `GPIO11` | Linia danych XIAO → S3 (`UART1 2 Mb/s`). |
+
+   - **Anteny XIAO:**
+     - **XIAO ESP32-C6** ma wbudowaną antenę ceramiczną (aktywną domyślnie przez `GPIO3=LOW`, `GPIO14=LOW`) oraz złącze u.FL.
+     - **XIAO ESP32-C5** **nie ma anteny na płytce** — przed uruchomieniem zawsze wepnij antenę FPC / zewnętrzną w złącze **u.FL**!
    - **Uwaga na USB-OTG i `5V`:** przy połączeniu przewodami do pinów `GPIO19`/`GPIO20` na S3 **nie podłączaj jednocześnie natywnego gniazda USB-OTG S3** do komputera (te same piny obsługują UART1). Linię **`5V` między płytkami łącz wyłącznie wtedy, gdy zasila je jeden zasilacz** (np. USB na S3; przy zwartej zworce `USB-OTG` działa przez kabel USB-C). **Nigdy nie łącz `5V` między płytkami, jeśli obie mają podpięte własne kable USB.**
    - **Kolejność w stabilnej `0.3.5`:** najpierw zepnij S3↔C6, potem zasil C6 (lub obie płytki naraz), na końcu S3. W `0.3.9` i `0.4.7` kolejność nie ma znaczenia.
 
