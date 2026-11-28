@@ -362,6 +362,7 @@ extern "C" void app_main()
     // A failed/corrupt staged restore must never block boot: the current NVS is
     // either untouched (bad staging copy) or retried a bounded number of times.
     const esp_err_t restore_err = gateway::apply_pending_restore();
+    gateway::apply_pending_rcp_update();
     static RTC_NOINIT_ATTR uint32_t s_nvs_fallback_magic;
     constexpr uint32_t kNvsFallbackMagic = 0x4D324E56u; // "M2NV"
     const esp_err_t nvs_err = nvs_flash_init();

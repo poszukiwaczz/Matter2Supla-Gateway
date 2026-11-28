@@ -8,7 +8,7 @@
 
 #pragma once
 
-#define FW_VERSION_BASE "0.3.7"
-#define FW_BUILD_BASE 30700
+#define FW_VERSION_BASE "0.3.8"
+#define FW_BUILD_BASE 30800
 #define FW_VERSION FW_VERSION_BASE
 #define FW_BUILD FW_BUILD_BASE

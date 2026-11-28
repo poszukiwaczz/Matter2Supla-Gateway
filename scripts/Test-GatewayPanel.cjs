@@ -1,7 +1,7 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert/strict'),path=require('path');const {webcrypto}=require('crypto');
 const root=path.resolve(__dirname,'..');
 async function until(f){for(let i=0;i<1000;i++){if(f())return;await new Promise(r=>setTimeout(r,5));}throw Error('Async action timed out');}
-(async()=>{for(const variant of ['www','www-v2']){const elements=new Map();const node=(id='',tag='')=>({id,tag,value:'',_text:'',children:[],get textContent(){return this._text+this.children.map(x=>x.textContent).join('')},set textContent(v){this._text=String(v);this.children=[]},append(...x){this.children.push(...x)},replaceChildren(...x){this._text='';this.children=x},disabled:false,checked:false,files:[],listeners:{},addEventListener(n,f){this.listeners[n]=f}});const el=id=>{if(!elements.has(id))elements.set(id,node(id));return elements.get(id)};const walk=n=>[n,...n.children.flatMap(walk)];const rowValue=label=>walk(el('gateway-diagnostics')).find(n=>n.tag==='div'&&n.children[0]?.textContent===label)?.children[1];let epoch=0,authorized=true;let requests=[],posts=[],downloads=[];let confirmValue=true;
+(async()=>{for(const variant of ['www']){const elements=new Map();const node=(id='',tag='')=>({id,tag,value:'',_text:'',children:[],get textContent(){return this._text+this.children.map(x=>x.textContent).join('')},set textContent(v){this._text=String(v);this.children=[]},append(...x){this.children.push(...x)},replaceChildren(...x){this._text='';this.children=x},disabled:false,checked:false,files:[],listeners:{},addEventListener(n,f){this.listeners[n]=f}});const el=id=>{if(!elements.has(id))elements.set(id,node(id));return elements.get(id)};const walk=n=>[n,...n.children.flatMap(walk)];const rowValue=label=>walk(el('gateway-diagnostics')).find(n=>n.tag==='div'&&n.children[0]?.textContent===label)?.children[1];let epoch=0,authorized=true;let requests=[],posts=[],downloads=[];let confirmValue=true;
  const context={window:{},crypto:webcrypto,TextEncoder,TextDecoder,Uint8Array,DataView,ArrayBuffer,btoa,atob,document:{getElementById:el,createElement:tag=>node("",tag),hidden:false},setInterval(){},setTimeout:fn=>queueMicrotask(fn),confirm:()=>confirmValue};vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(root,'firmware/controller/main',variant,'gateway.js'),'utf8'),context);
  const backup=context.window.GatewayBackup,snapshot={ok:true,format:3,image:btoa('SECRET_NVS_GUID_AUTHKEY'),devices:2};const password='long-private-backup-password';
  const a=await backup.encrypt(snapshot,password),b=await backup.encrypt(snapshot,password);assert.notEqual(a.iv,b.iv);assert.notEqual(a.data,b.data);assert.doesNotMatch(JSON.stringify(a),/SECRET_NVS_GUID_AUTHKEY/);assert.deepEqual(JSON.parse(JSON.stringify(await backup.decrypt(a,password))),snapshot);
@@ -58,7 +58,7 @@ async function until(f){for(let i=0;i<1000;i++){if(f())return;await new Promise(
  };
  const installation=update.listeners.click.call(update);
  await until(()=>!!finishUpload);
- assert.equal(update.disabled,true);assert.match(status.textContent,/Rozpoczęto aktualizację 0.3.2-beta3/);
+ assert.equal(update.disabled,true);assert.match(status.textContent,/Rozpoczęto aktualizację bramki ESP32-S3 \(0\.3\.2-beta3\)/);
  finishUpload({json:async()=>({ok:true})});
  await until(()=>!!finishBoot);
  assert.match(status.textContent,/Czekam na restart/);

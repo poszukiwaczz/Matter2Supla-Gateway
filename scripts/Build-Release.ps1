@@ -62,7 +62,7 @@ foreach ($file in @('CMakeLists.txt','dependencies.lock','partitions_br.csv','sd
 }
 $configPath = Join-Path $work 'sdkconfig'
 $configText = Get-Content -LiteralPath $configPath -Raw
-$flagLine = if ($Variant -eq 'singleusb') { 'CONFIG_M2S_SINGLE_USB_RCP_OTA=y' } else { '# CONFIG_M2S_SINGLE_USB_RCP_OTA is not set' }
+$flagLine = 'CONFIG_M2S_SINGLE_USB_RCP_OTA=y'
 $configText = [regex]::Replace($configText, '(?m)^(?:# )?CONFIG_M2S_SINGLE_USB_RCP_OTA(?:=.*| is not set)\r?\n?', '')
 $configText = $configText.TrimEnd() + "`n$flagLine`n"
 [System.IO.File]::WriteAllText($configPath, $configText, [System.Text.UTF8Encoding]::new($false))
@@ -91,7 +91,7 @@ try {
     $shellSymbols = & xtensa-esp32s3-elf-nm --undefined-only $shellObject
     if ($LASTEXITCODE -ne 0 -or ($shellSymbols -match 'usb_serial_jtag') -or !($shellSymbols -match 'uart_driver_install')) { throw 'Matter shell did not compile for the UART console' }
     $built = Get-Content -LiteralPath (Join-Path $work 'sdkconfig') -Raw
-    if (($Variant -eq 'singleusb') -ne ($built -match '(?m)^CONFIG_M2S_SINGLE_USB_RCP_OTA=y')) { throw 'Variant flag lost during reconfigure.' }
+    if (!($built -match '(?m)^CONFIG_M2S_SINGLE_USB_RCP_OTA=y')) { throw 'CONFIG_M2S_SINGLE_USB_RCP_OTA flag lost during reconfigure.' }
 
     if ($CompileOnly) { Write-Host "Compile OK: $version (FW_BUILD $build, $Variant)"; return }
     foreach ($entry in $compiledSources) {

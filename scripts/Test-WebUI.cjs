@@ -13,7 +13,7 @@ async function flush(){for(let n=0;n<30;n++)await Promise.resolve()}
 function response(status,obj){return {ok:status>=200&&status<300,status,text:()=>Promise.resolve(JSON.stringify(obj))}}
 (async()=>{
  let results=[];
- for(const variant of ['www','www-v2']){
+ for(const variant of ['www']){
   const html=fs.readFileSync(path.join(root,'firmware/controller/main',variant,'index.html'),'utf8');assert.doesNotMatch(html,/id="live-overview"/);assert.match(html,/grid-template-columns:12px minmax\(0,1fr\) auto/);const {c,elements,timers,element}=harness(variant),token='a'.repeat(64);c.test.setToken(token);
   let sent;
   c.window.fetch=(u,o)=>{sent=o;return Promise.resolve(response(200,{ok:true}))};

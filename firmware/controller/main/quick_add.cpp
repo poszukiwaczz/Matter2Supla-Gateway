@@ -1561,6 +1561,7 @@ void start_http_server()
         {"/api/gateway/backup", HTTP_POST, gateway::backup},
         {"/api/gateway/restore", HTTP_POST, gateway::restore},
         {"/api/gateway/update", HTTP_POST, gateway::update},
+        {"/api/gateway/update-rcp", HTTP_POST, gateway::update_rcp},
         {"/api/gateway/rollback", HTTP_POST, gateway::rollback},
         {"/api/mqtt", HTTP_GET, gateway::mqtt_get},
         {"/api/mqtt", HTTP_POST, gateway::mqtt_save},
@@ -1605,7 +1606,7 @@ void start_http_server()
             if(route->method==HTTP_GET && req->content_len){send_json(req,"400 Bad Request","{\"ok\":false}");
             return ESP_FAIL;}
             if(strncmp(route->uri,"/api/",5)==0 && !panel_security_authorize(req,route->method==HTTP_POST,strcmp(route->uri,"/api/add")==0))return ESP_FAIL;
-            if(req->content_len>=1024 && strcmp(route->uri,"/api/gateway/update") && strcmp(route->uri,"/api/gateway/restore") && strcmp(route->uri,"/api/mqtt") && strcmp(route->uri,"/api/panel/certificate")){send_json(req,"413 Content Too Large","{\"ok\":false}");
+            if(req->content_len>=1024 && strcmp(route->uri,"/api/gateway/update") && strcmp(route->uri,"/api/gateway/update-rcp") && strcmp(route->uri,"/api/gateway/restore") && strcmp(route->uri,"/api/mqtt") && strcmp(route->uri,"/api/panel/certificate")){send_json(req,"413 Content Too Large","{\"ok\":false}");
             return ESP_FAIL;}
             httpd_resp_set_hdr(req,"X-Content-Type-Options","nosniff");
             httpd_resp_set_hdr(req,"X-Frame-Options","DENY");
