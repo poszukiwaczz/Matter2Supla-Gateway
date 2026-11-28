@@ -1,7 +1,10 @@
+#include "sdkconfig.h"
 #include "driver/gpio.h"
+#if CONFIG_IDF_TARGET_ESP32C6
 #include "driver/rmt_tx.h"
 #include "esp_rom_sys.h"
 #include "soc/usb_serial_jtag_struct.h"
+#endif
 
 #include <stdio.h>
 #include <unistd.h>
@@ -23,6 +26,7 @@
 
 #define TAG "ot_esp_rcp"
 
+#if CONFIG_IDF_TARGET_ESP32C6
 // Force onboard WS2812 RGB LED (GPIO8 on ESP32-C6-DevKitM-1) to RGB(0,0,0) on boot
 // and hold the data line LOW so power glitches never leave it latched ON.
 static void turn_off_ws2812_pin(gpio_num_t pin)
@@ -62,9 +66,11 @@ static void turn_off_ws2812_pin(gpio_num_t pin)
     gpio_set_direction(pin, GPIO_MODE_OUTPUT);
     gpio_set_level(pin, 0);
 }
+#endif
 
 void app_main(void)
 {
+#if CONFIG_IDF_TARGET_ESP32C6
     turn_off_ws2812_pin(GPIO_NUM_8);
 
     // The native USB connector carries UART1 (GPIO12 RX / GPIO13 TX).
@@ -73,6 +79,12 @@ void app_main(void)
     USB_SERIAL_JTAG.conf0.usb_pad_enable = 0;
     ESP_ERROR_CHECK(gpio_reset_pin(GPIO_NUM_12));
     ESP_ERROR_CHECK(gpio_reset_pin(GPIO_NUM_13));
+#elif CONFIG_OPENTHREAD_UART_PIN_MANUAL
+    // Edge UART1 pins (e.g. Seeed Studio XIAO ESP32-C5: D6=GPIO11 TX, D7=GPIO12 RX).
+    // Keep native USB-C Serial/JTAG active for flashing and diagnostics.
+    ESP_ERROR_CHECK(gpio_reset_pin(CONFIG_OPENTHREAD_UART_RX_PIN));
+    ESP_ERROR_CHECK(gpio_reset_pin(CONFIG_OPENTHREAD_UART_TX_PIN));
+#endif
 
     esp_vfs_eventfd_config_t eventfd_config = {
         .max_fds = 2,
