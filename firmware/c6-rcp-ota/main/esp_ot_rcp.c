@@ -1,9 +1,11 @@
 #include "sdkconfig.h"
 #include "driver/gpio.h"
-#if CONFIG_IDF_TARGET_ESP32C6 && !CONFIG_M2S_RCP_BOARD_XIAO_C6
+#if CONFIG_IDF_TARGET_ESP32C6
+#include "soc/usb_serial_jtag_struct.h"
+#if !CONFIG_M2S_RCP_BOARD_XIAO_C6
 #include "driver/rmt_tx.h"
 #include "esp_rom_sys.h"
-#include "soc/usb_serial_jtag_struct.h"
+#endif
 #endif
 
 #include <stdio.h>
@@ -82,6 +84,11 @@ void app_main(void)
     gpio_set_level(GPIO_NUM_14, 1);
 #else
     gpio_set_level(GPIO_NUM_14, 0);
+#endif
+#if CONFIG_OPENTHREAD_UART_PIN_MANUAL && (CONFIG_OPENTHREAD_UART_RX_PIN == 12 || CONFIG_OPENTHREAD_UART_TX_PIN == 13)
+    // XIAO ESP32-C6 via USB-C solder plug (D- RX12 / D+ TX13): release USB PHY first.
+    USB_SERIAL_JTAG.conf0.dp_pullup = 0;
+    USB_SERIAL_JTAG.conf0.usb_pad_enable = 0;
 #endif
     ESP_ERROR_CHECK(gpio_reset_pin(CONFIG_OPENTHREAD_UART_RX_PIN));
     ESP_ERROR_CHECK(gpio_reset_pin(CONFIG_OPENTHREAD_UART_TX_PIN));

@@ -51,6 +51,9 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    # Seeed Studio XIAO ESP32-C6 (4 MB, 2xOTA, piny D6/D7, przełącznik RF GPIO3/14):
    python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-XIAO-1.1.2-c6-ota-FULL-FLASH-0x0.bin
 
+   # Seeed Studio XIAO ESP32-C6 przez wtyk USB-C do lutowania (jak w obudowie SUPLA, RX12/TX13 + RF GPIO3/14):
+   python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-XIAO-USB-1.1.2-c6-ota-FULL-FLASH-0x0.bin
+
    # Seeed Studio XIAO ESP32-C5 (8 MB, 2xOTA, piny D6/D7, zewnętrzna antena u.FL):
    python -m esptool --chip esp32c5 --port COM7 write-flash 0x0 Matter2Supla-RCP-C5-XIAO-1.1.2-c5-xiao-FULL-FLASH-0x0.bin
 
@@ -79,7 +82,11 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    - **Anteny XIAO:**
      - **XIAO ESP32-C6** ma wbudowaną antenę ceramiczną (aktywną domyślnie przez `GPIO3=LOW`, `GPIO14=LOW`) oraz złącze u.FL.
      - **XIAO ESP32-C5** **nie ma anteny na płytce** — przed uruchomieniem zawsze wepnij antenę FPC / zewnętrzną w złącze **u.FL**!
-   - **Uwaga na USB-OTG i `5V`:** przy połączeniu przewodami do pinów `GPIO19`/`GPIO20` na S3 **nie podłączaj jednocześnie natywnego gniazda USB-OTG S3** do komputera (te same piny obsługują UART1). Linię **`5V` między płytkami łącz wyłącznie wtedy, gdy zasila je jeden zasilacz** (np. USB na S3; przy zwartej zworce `USB-OTG` działa przez kabel USB-C). **Nigdy nie łącz `5V` między płytkami, jeśli obie mają podpięte własne kable USB.**
+   - **Uwaga na zworki `IN-OUT`, `USB-OTG` i `5V`:**
+     - Przy połączeniu **kablem USB-C ↔ USB-C** (gniazda natywne): zasilanie radia z S3 wymaga zwartej zworki **`USB-OTG`** na spodzie S3.
+     - Przy połączeniu **przewodami do pinu `5Vin`** na listwie S3 (jak na schemacie XIAO): aby na `5Vin` było napięcie wyjściowe 5 V z portu `UART/COM`, zewrzyj zworkę **`IN-OUT`** na S3.
+     - Przy połączeniu przewodami do pinów `GPIO19`/`GPIO20` na S3 **nie podłączaj jednocześnie natywnego gniazda USB-OTG S3** do komputera (te same piny obsługują UART1). **Nigdy nie łącz `5V` między płytkami, jeśli obie mają podpięte własne kable USB.**
+     - Zworka **`RGB`** dotyczy tylko diody WS2812 na S3 — nie musi być zwarta.
    - **Kolejność w stabilnej `0.3.5`:** najpierw zepnij S3↔C6, potem zasil C6 (lub obie płytki naraz), na końcu S3. W `0.3.9` i `0.4.7` kolejność nie ma znaczenia.
 
 ---
