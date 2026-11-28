@@ -69,20 +69,29 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    python -m esptool --chip esp32s3 --port COM8 write-flash 0x0 Matter2Supla-<wersja>-S3-N16R8-FULL-FLASH-0x0.bin
    ```
 5. **Gdy programator nie widzi płytki:** przytrzymaj przycisk **BOOT**, naciśnij i puść **RST/EN**, puść **BOOT** i ponów polecenie `esptool`.
-6. **Połącz płytki S3 ↔ radio:**
-   - **ESP32-C6 (4 MB / N8 8 MB) kablem USB-C z liniami danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (nie w UART/COM), **albo** przewodami: `S3 GPIO19 (TX) → C6 GPIO12 (RX)`, `C6 GPIO13 (TX) → S3 GPIO20 (RX)`, `GND ↔ GND` (`UART1 2 Mb/s`).
-   - **Seeed Studio XIAO ESP32-C6 lub XIAO ESP32-C5 przez wtyk USB-C do lutowania (zalecane, bez lutowania na pinach XIAO — pasuje 1:1 do gotowych obudów pod tandem S3 + XIAO):**
+6. **Połącz płytki S3 ↔ radio (wybierz odpowiedni schemat dla swoich płytek):**
+
+   #### Wariant 1 — Zwykłe DevKity: ESP32-S3 N16R8 + ESP32-C6 DevKitM-1 (4 MB / N8 8 MB)
+   Kabel **USB-C ↔ USB-C z liniami danych (D+/D-)** wpięty w **natywne gniazda USB** obu płytek (nie w `UART/COM`), w trybie **Single-USB** (1 zasilacz, zwarta zworka `USB-OTG`) lub **2 osobne zasilania** (bez lutowania):
+
+![Schemat podłączenia ESP32-S3 N16R8 z ESP32-C6 DevKitM-1 (Single-USB i 2 zasilacze)](images/schemat-s3-devkit-c6.png)
+
+   #### Wariant 2 — Seeed Studio XIAO ESP32-C6 / XIAO ESP32-C5 przez wtyk USB-C do lutowania (obudowa SUPLA)
+   Zalecane dla XIAO — bez lutowania na bocznych pinach XIAO (obrazy `*-XIAO-USB-*`):
 
 ![Schemat podłączenia ESP32-S3 N16R8 z Seeed Studio XIAO ESP32-C6 / ESP32-C5 przez wtyk USB-C](images/schemat-s3-xiao.png)
 
 | Pad wtyku USB-C (XIAO) | Pin ESP32-S3 N16R8 | XIAO ESP32-C6 | XIAO ESP32-C5 | Uwagi |
 |---|---|---|---|---|
-| **`V` (czerwony)** | **`5Vin`** | zasilanie 5 V | zasilanie 5 V | Wymaga zwartej zworki **`IN-OUT`** na S3. **Nie łącz przy dwóch osobnych kablach USB.** |
+| **`V` (czerwony)** | **`5Vin`** | zasilanie 5 V | zasilanie 5 V | Zewrzyj zworki **`IN-OUT`** oraz **`USB-OTG`** na S3. **Nie łącz przy dwóch osobnych kablach USB.** |
 | **`G` (czarny)** | **`GND`** | masa | masa | Wspólna masa. |
 | **`D-` (niebieski)** | **`19`** (`GPIO19` TX) | `GPIO12` (RX) | `GPIO13` (RX) | Linia danych S3 → XIAO (`UART1 2 Mb/s`, obrazy `*-XIAO-USB-*`). |
 | **`D+` (zielony)** | **`20`** (`GPIO20` RX) | `GPIO13` (TX) | `GPIO14` (TX) | Linia danych XIAO → S3 (`UART1 2 Mb/s`). |
 
-   - **Alternatywnie (po goldpinach krawędziowych XIAO — bez wtyku USB-C, dla `xiao-c6` oraz `xiao-c5`):** `S3 5Vin → XIAO 5V`, `GND ↔ GND`, `S3 GPIO19 (TX) → XIAO D7 (RX: GPIO17 C6 / GPIO12 C5)`, `XIAO D6 (TX: GPIO16 C6 / GPIO11 C5) → S3 GPIO20 (RX)`.
+   #### Wariant 3 — Seeed Studio XIAO ESP32-C6 / XIAO ESP32-C5 po bocznych pinach `D6`/`D7` (bez wtyku USB-C)
+   Dla osób, które wolą przylutować przewody bezpośrednio do bocznych pinów XIAO (obrazy `*-XIAO-*` bez `-USB`):
+
+![Schemat podłączenia ESP32-S3 N16R8 z Seeed Studio XIAO ESP32-C6 / ESP32-C5 po pinach D6/D7](images/schemat-s3-xiao-piny.png)
 
    - **Anteny XIAO:**
      - **XIAO ESP32-C6** ma wbudowaną antenę ceramiczną (aktywną domyślnie przez `GPIO3=LOW`, `GPIO14=LOW`) oraz złącze u.FL.
