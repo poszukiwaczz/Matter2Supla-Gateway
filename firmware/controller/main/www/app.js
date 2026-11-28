@@ -324,10 +324,71 @@
     img.src = url;
   });
 
+  var pairGuides = {
+    thread: {
+      title: "Dodawanie przez Thread (BLE)",
+      steps: [
+        ["Przygotuj urządzenie", "Włącz tryb parowania zgodnie z instrukcją (zwykle reset lub przytrzymanie przycisku). Czujnik bateryjny wybudź tuż przed parowaniem."],
+        ["Podaj kod Matter", "Zrób zdjęcie etykiety QR albo rozwiń „Mam kod — wpiszę go ręcznie” i wpisz kod 11/21 cyfr."],
+        ["Poczekaj na połączenie", "Bramka przekaże przez BLE dane Twojej sieci Thread i doda urządzenie. Kanały SUPLI powstaną po odczycie obsługiwanych klastrów."]
+      ],
+      hint: "Wymaga sprawnego radia ESP32-C6 (Thread). Atestacja DCL korzysta z internetu."
+    },
+    wifi: {
+      title: "Dodawanie przez Wi-Fi (BLE)",
+      steps: [
+        ["Podaj domową sieć Wi-Fi 2,4 GHz", "Wpisz nazwę (SSID) i hasło tej samej domowej sieci Wi-Fi 2,4 GHz, z którą połączona jest bramka Matter2Supla (możesz użyć „Skanuj Wi-Fi”)."],
+        ["Włącz tryb parowania i podaj kod Matter", "Uruchom tryb parowania w urządzeniu, a następnie zeskanuj kod QR lub wpisz kod ręcznie poniżej."],
+        ["Poczekaj na połączenie", "Bramka przekaże dane Wi-Fi przez Bluetooth (BLE). Urządzenie połączy się z routerem i pojawi na liście urządzeń."]
+      ],
+      hint: "Urządzenie musi być w zasięgu Bluetooth bramki oraz obsługiwać Wi-Fi 2,4 GHz (nie 5 GHz). Podaj dane swojej domowej sieci Wi-Fi, nie sieci urządzenia."
+    },
+    lan: {
+      title: "Dodawanie urządzenia już w sieci (LAN / Multi-Admin)",
+      steps: [
+        ["Otwórz aplikację, w której urządzenie już działa", "Np. Apple Home, Google Home, Home Assistant lub aplikację producenta."],
+        ["Wygeneruj nowy kod parowania", "W ustawieniach urządzenia wybierz „Włącz tryb parowania” lub „Udostępnij urządzenie (Matter)” i skopiuj wygenerowany 11-cyfrowy kod (stary kod z naklejki nie zadziała)."],
+        ["Wpisz kod i zatwierdź", "Rozwiń „Mam kod — wpiszę go ręcznie”, wklej nowy kod i kliknij „Rozpocznij parowanie”. Urządzenie dołączy bez resetowania."]
+      ],
+      hint: "Urządzenie i bramka muszą być w tej samej sieci lokalnej (LAN/Wi-Fi). Okno parowania w innej aplikacji zwykle trwa 3–15 minut."
+    }
+  };
+  function updatePairGuide(mode) {
+    var g = pairGuides[mode] || pairGuides.thread;
+    var titleEl = $("pair-guide-title"), stepsEl = $("pair-guide-steps"), hintEl = $("pair-guide-hint");
+    if (titleEl) titleEl.textContent = g.title;
+    if (stepsEl) stepsEl.innerHTML = g.steps.map(function (s) { return "<li><strong>" + esc(s[0]) + "</strong>" + esc(s[1]) + "</li>"; }).join("");
+    if (hintEl) hintEl.textContent = g.hint;
+  }
   $("pair-network").addEventListener("change", function () {
     $("pair-wifi").hidden = this.value !== "wifi";
     if (this.value !== "wifi") $("pair-pass").value = "";
+    updatePairGuide(this.value);
   });
+  updatePairGuide($("pair-network").value);
+  var btnPairWifiScan = $("btn-pair-wifi-scan");
+  if (btnPairWifiScan) {
+    btnPairWifiScan.addEventListener("click", function () {
+      var msg = $("pair-wifi-msg"), list = $("pair-wifi-networks");
+      if (msg) msg.textContent = "Skanuję sieci Wi-Fi…";
+      request("/api/wifi/scan", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+        var nets = j.networks || [];
+        if (!nets.length) { if (msg) msg.textContent = "Nie znaleziono sieci."; if (list) list.innerHTML = ""; return; }
+        if (msg) msg.textContent = "Kliknij domową sieć Wi-Fi 2,4 GHz, aby wpisać jej nazwę:";
+        if (list) {
+          list.innerHTML = nets.map(function (n) {
+            return '<button class="wifi" type="button" data-ssid="' + esc(n.ssid) + '"><span>' + esc(n.ssid) + '</span><span class="rssi">' + n.rssi + ' dBm' + (n.auth === "open" ? " · otwarta" : "") + '</span></button>';
+          }).join("");
+          Array.prototype.forEach.call(list.querySelectorAll(".wifi"), function (el) {
+            el.addEventListener("click", function () {
+              $("pair-ssid").value = el.getAttribute("data-ssid");
+              $("pair-pass").focus();
+            });
+          });
+        }
+      }).catch(function () { if (msg) msg.textContent = "Błąd skanowania Wi-Fi."; });
+    });
+  }
 
   function updatePairingStatus(p) {
     var running = p.state === "started" || p.state === "commissioning" || p.state === "removing";
@@ -817,7 +878,7 @@
       $("wifi-networks").innerHTML = nets.map(function (n) {
         return '<button class="wifi" type="button" data-ssid="' + esc(n.ssid) + '"><span>' + esc(n.ssid) + '</span><span class="rssi">' + n.rssi + ' dBm' + (n.auth === "open" ? " · otwarta" : "") + '</span></button>';
       }).join("");
-      Array.prototype.forEach.call(document.querySelectorAll(".wifi"), function (el) {
+      Array.prototype.forEach.call($("wifi-networks").querySelectorAll(".wifi"), function (el) {
         el.addEventListener("click", function () {
           $("wifi-ssid").value = el.getAttribute("data-ssid");
           $("wifi-ssid").dataset.dirty = "1";

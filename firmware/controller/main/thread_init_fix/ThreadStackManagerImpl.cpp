@@ -46,6 +46,7 @@
 #include <platform/ThreadStackManager.h>
 
 extern "C" bool m2s_c6_rcp_probe(int max_attempts);
+extern "C" void m2s_openthread_set_ready(bool ready);
 
 namespace chip {
 namespace DeviceLayer {
@@ -79,6 +80,7 @@ CHIP_ERROR ThreadStackManagerImpl::_InitThreadStack()
         GenericThreadStackManagerImpl_OpenThread<ThreadStackManagerImpl>::SetRendezvousNetworkInterface(interface);
     });
 #endif // !defined(CONFIG_CHIP_USE_OT_ENDPOINT) && defined(CONFIG_CHIP_DEVICE_ENABLE_THREAD_MESHCOP)
+    m2s_openthread_set_ready(true);
     return CHIP_NO_ERROR;
 }
 

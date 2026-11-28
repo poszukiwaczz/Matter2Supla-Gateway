@@ -6,6 +6,7 @@
 #include <esp_timer.h>
 #include <esp_openthread.h>
 #include <esp_openthread_lock.h>
+extern "C" bool m2s_openthread_is_ready();
 #include <freertos/FreeRTOS.h>
 #include <freertos/portmacro.h>
 #include <freertos/semphr.h>
@@ -271,7 +272,7 @@ void thread_signal(uint64_t node,cJSON *out) {
  otChildInfo child_match{};
  otNeighborInfo router_match{};
  bool direct_child=false, direct_router=false, available=false;
- if(auto *instance=esp_openthread_get_instance();instance && esp_openthread_lock_acquire(pdMS_TO_TICKS(20))) {
+ if(auto *instance=m2s_openthread_is_ready()?esp_openthread_get_instance():nullptr;instance && esp_openthread_lock_acquire(pdMS_TO_TICKS(20))) {
   const auto role=otThreadGetDeviceRole(instance);
   available=role==OT_DEVICE_ROLE_ROUTER || role==OT_DEVICE_ROLE_LEADER;
   if(available) {
