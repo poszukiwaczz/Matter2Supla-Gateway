@@ -28,8 +28,8 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 | Status | Wydanie | Plik ESP32-S3 (`0x0` na czystą płytkę) | Plik radia (`0x0` na czystą płytkę) | Uwagi |
 |---|---|---|---|---|
 | **STABILNA** | **`0.3.5`** (32 urz., test ~72 h PASS) | `Matter2Supla-0.3.5-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `8MB`)* | Zalecana do codziennej pracy. Wymaga sprawnego połączenia S3↔C6 już przy starcie. |
-| **KANDYDAT STABILNY** | **`0.3.9`** (32 urz., baza `0.3.5`) | `Matter2Supla-0.3.9-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin` *(lub XIAO C5 `1.1.2-c5-xiao` / klasyczne `FACTORY.bin`)* | Jeden uniwersalny soft 32 urz.: Wi-Fi i panel startują bez C6, hotplug C6 bez restartu S3, wbudowane zdalne OTA radia C6/C5 z panelu WWW. |
-| **BETA DO TESTÓW** | **`0.4.7`** (64 urz. + OTA C6/C5) | `Matter2Supla-0.4.7-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin` *(lub XIAO C5 `1.1.2-c5-xiao`)* | Skalowanie do 64 urządzeń + wbudowane zdalne OTA radia C6/C5 + niezależny start Wi-Fi bez C6 *(w trakcie testów)*. |
+| **KANDYDAT STABILNY** | **`0.3.9`** (32 urz., baza `0.3.5`) | `Matter2Supla-0.3.9-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-4MB-1.1.2-c6-ota-FULL-FLASH-0x0.bin` *(lub inny wariant z [tabeli radia w README](../README.md#który-obraz-radia-thread-rcp-wybrać))* | Jeden uniwersalny soft 32 urz.: Wi-Fi i panel startują bez C6, hotplug C6 bez restartu S3, wbudowane zdalne OTA radia C6/C5 z panelu WWW. |
+| **BETA DO TESTÓW** | **`0.4.7`** (64 urz. + OTA C6/C5) | `Matter2Supla-0.4.7-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-4MB-1.1.2-c6-ota-FULL-FLASH-0x0.bin` *(lub inny wariant z [tabeli radia w README](../README.md#który-obraz-radia-thread-rcp-wybrać))* | Skalowanie do 64 urządzeń + wbudowane zdalne OTA radia C6/C5 + niezależny start Wi-Fi bez C6 *(w trakcie testów)*. |
 
 ---
 
