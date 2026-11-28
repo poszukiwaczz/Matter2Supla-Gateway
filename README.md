@@ -15,6 +15,8 @@ Mostek **Matter (Thread / Wi-Fi / LAN) → SUPLA Cloud + MQTT (Home Assistant Di
 
 ## Którą wersję ESP32-S3 wgrać?
 
+> **Nowa instalacja (rekomendacja):** wgraj **S3 `v0.3.9`** + odpowiedni obraz radia `2×OTA` z tabeli poniżej (działa nawet bez podłączonego radia na starcie i obsługuje zdalne OTA radia). **`v0.3.5`** zostaw tylko wtedy, gdy już ją masz i działa — wymaga podłączonego radia przy każdym starcie. **`v0.4.7`** wybierz wyłącznie, jeśli planujesz powyżej 32 urządzeń Matter.
+
 | Status | Wersja | Plik ESP32-S3 (`0x0` na czystą płytkę) | Dla kogo? |
 |---|---|---|---|
 | **STABILNA (Latest)** | **`v0.3.5`** (32 urz., test ciągły ~72 h PASS) | `Matter2Supla-0.3.5-S3-N16R8-FULL-FLASH-0x0.bin` | Codzienna, długotrwale sprawdzona praca. Wymaga sprawnego radia C6 już przy starcie. |
