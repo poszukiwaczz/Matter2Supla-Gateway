@@ -19,7 +19,9 @@
 | **BETA DO TESTÓW** | **`0.4.5` standard** (64 urz.) | `Matter2Supla-0.4.5-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `1.1.1-c6-ota`)* | Skalowanie do 64 urządzeń + niezależny start Wi-Fi/panelu bez C6. Przed pełnym testem długotrwałym. |
 | **BETA DO TESTÓW** | **`0.4.5-singleusb`** (64 urz. + OTA C6) | `Matter2Supla-0.4.5-singleusb-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.1-c6-ota-FULL-FLASH-0x0.bin` *(później aktualizacje przez `*-OTA.m2s`)* | Zdalne OTA radia C6 po jednym kablu USB-C ↔ USB-C (szczegóły: [SINGLE-USB-OTA.md](SINGLE-USB-OTA.md)) + niezależny start Wi-Fi/panelu bez C6. |
 
-> **Połączenie sprzętowe S3 ↔ C6:** obie płytki łączy się kablem **USB-C z liniami danych (D+/D-)** wpiętym w **natywne gniazda USB** (S3 `GPIO19`/`GPIO20` ↔ C6 `GPIO12`/`GPIO13`, `UART1 2 Mb/s`). Zwykły kabel „tylko do ładowania” nie zadziała. Do podglądu logów na komputerze służy osobny port **UART/COM (`115200 8N1`)** na S3.
+> **Połączenie sprzętowe S3 ↔ C6 i kolejność zasilania:** obie płytki łączy się kablem **USB-C z liniami danych (D+/D-)** wpiętym w **natywne gniazda USB** (S3 `GPIO19`/`GPIO20` ↔ C6 `GPIO12`/`GPIO13`, `UART1 2 Mb/s`). Zwykły kabel „tylko do ładowania” nie zadziała. Do podglądu logów na komputerze służy osobny port **UART/COM (`115200 8N1`)** na S3.
+> - **W stabilnej `0.3.5`:** najpierw zepnij natywne gniazda USB kablem z danymi, potem zasil **C6** (bez zlutowanej zworki `USB-OTG` C6 wymaga własnego zasilania), a na końcu **S3** — albo włącz oba naraz. Jeśli S3 w `0.3.5` wystartuje bez odpowiadającego C6, zrestartuje się na Spinelu przed uruchomieniem Wi-Fi (sieć `Matter-GW-XXXX` nie pojawi się dopóki C6 nie odpowie).
+> - **W `0.3.6` i `0.4.5`:** kolejność zasilania nie ma znaczenia — Wi-Fi (`Matter-GW-XXXX`) i panel HTTPS startują nawet bez C6, a po podłączeniu C6 Thread wstaje automatycznie bez restartu S3.
 
 ---
 

@@ -13,7 +13,9 @@ Mostek **Matter (Thread / Wi-Fi / LAN) → SUPLA Cloud + MQTT (Home Assistant Di
 | **KANDYDAT STABILNY (32 urz.)** | **`v0.3.6`** (baza `0.3.5` + start Wi-Fi bez C6) | `Matter2Supla-0.3.6-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `8MB`)* | Jak `0.3.5`, ale **Wi-Fi (`Matter-GW-XXXX`) i panel HTTPS startują nawet bez C6**; po podłączeniu C6 Thread wstaje sam bez restartu S3. |
 | **BETA DO TESTÓW (64 urz.)** | **`v0.4.5`** (standard / `singleusb` + C6 2×OTA) | `Matter2Supla-0.4.5[-singleusb]-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.1-c6-ota-FULL-FLASH-0x0.bin` *(dla `singleusb`)* | Testy skali 64 urządzeń, zdalne OTA C6 po 1 kablu USB-C + niezależny start Wi-Fi bez C6. |
 
-> **Ważne przy pierwszym uruchomieniu:** płytki S3 i C6 łączy się kablem **USB-C z transmisją danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (S3 `GPIO19`/`GPIO20` ↔ C6 `GPIO12`/`GPIO13`, `UART1 2 Mb/s`). Na czystą płytkę wgrywa się zawsze plik `*-FULL-FLASH-0x0.bin` pod adres **`0x0`** (nie `*-APP.bin`).
+> **Ważne przy pierwszym uruchomieniu (`0.3.5` vs `0.3.6`/`0.4.5`):** płytki S3 i C6 łączy się kablem **USB-C z transmisją danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (S3 `GPIO19`/`GPIO20` ↔ C6 `GPIO12`/`GPIO13`, `UART1 2 Mb/s`). Na czystą płytkę wgrywa się zawsze plik `*-FULL-FLASH-0x0.bin` pod adres **`0x0`** (nie `*-APP.bin`).
+> - **W `0.3.5`:** najpierw zepnij kablem danych natywne gniazda USB S3↔C6, potem zasil C6 (jeśli zworka `USB-OTG` nie jest zlutowana, C6 potrzebuje własnego zasilania), a na końcu S3 — albo zasil obie płytki naraz. Jeśli w `0.3.5` C6 nie jest zasilone/odpowiadające przy starcie S3, S3 zrestartuje się przed uruchomieniem Wi-Fi (`Matter-GW-XXXX` pojawi się dopiero po wykryciu C6).
+> - **W `0.3.6` i `0.4.5`:** kolejność nie ma znaczenia — Wi-Fi i panel WWW startują nawet bez C6, a po podłączeniu C6 Thread wstaje automatycznie bez restartu S3.
 
 ---
 
