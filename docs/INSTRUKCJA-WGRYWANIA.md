@@ -96,10 +96,11 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    - **Anteny XIAO:**
      - **XIAO ESP32-C6** ma wbudowaną antenę ceramiczną (aktywną domyślnie przez `GPIO3=LOW`, `GPIO14=LOW`) oraz złącze u.FL.
      - **XIAO ESP32-C5** **nie ma anteny na płytce** — przed uruchomieniem zawsze wepnij antenę FPC / zewnętrzną w złącze **u.FL**!
-   - **Uwaga na zworki `IN-OUT`, `USB-OTG` i `5V`:**
-     - Przy połączeniu **kablem USB-C ↔ USB-C** (gniazda natywne): zasilanie radia z S3 wymaga zwartej zworki **`USB-OTG`** na spodzie S3.
-     - Przy połączeniu **przewodami do pinu `5Vin`** na listwie S3 (jak na schemacie XIAO): aby na `5Vin` było napięcie wyjściowe 5 V z portu `UART/COM`, zewrzyj zworkę **`IN-OUT`** na S3.
-     - Przy połączeniu przewodami do pinów `GPIO19`/`GPIO20` na S3 **nie podłączaj jednocześnie natywnego gniazda USB-OTG S3** do komputera (te same piny obsługują UART1). **Nigdy nie łącz `5V` między płytkami, jeśli obie mają podpięte własne kable USB.**
+   - **Uwaga na zworki `IN-OUT`, `USB-OTG`, port zasilania i `5V`:**
+     - **Przy połączeniu S3 z XIAO ESP32-C6 lub XIAO ESP32-C5 zasilacz 5 V wpinasz ZAWSZE w port `COM` (`UART`) na S3** (prawe gniazdo USB-C). Lewe gniazdo `USB` (`OTG`) jest połączone z pinami `GPIO19`/`GPIO20` i musi pozostać wolne!
+     - Przy połączeniu **kablem USB-C ↔ USB-C** (DevKity S3 + C6): zasilanie radia z S3 (Single-USB) wymaga zwartej zworki **`USB-OTG`** na spodzie S3, a zasilacz wpinasz w **`COM` (`UART`) na S3**.
+     - Przy połączeniu **przewodami do pinu `5Vin`** na listwie S3 (oba warianty XIAO): aby na `5Vin` było napięcie wyjściowe 5 V z portu `COM` (`UART`), zewrzyj zworkę **`IN-OUT`** (oraz zalecane `USB-OTG` na spodzie S3).
+     - **Nigdy nie łącz `5V` między płytkami, jeśli obie mają podpięte własne kable USB.**
      - Zworka **`RGB`** dotyczy tylko diody WS2812 na S3 — nie musi być zwarta.
    - **Kolejność w stabilnej `0.3.5`:** najpierw zepnij S3↔C6, potem zasil C6 (lub obie płytki naraz), na końcu S3. W `0.3.9` i `0.4.7` kolejność nie ma znaczenia.
 
