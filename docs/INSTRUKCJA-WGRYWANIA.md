@@ -50,10 +50,14 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 
 ## 3. Pierwsza instalacja na czystych płytkach (krok po kroku)
 
-1. **Rozłącz płytki.** Podłącz do komputera **samą płytkę radiową** (ESP32-C6 przez jej gniazdo **UART/COM** lub Seeed Studio XIAO ESP32-C5 przez **USB-C**).
-2. Jeśli płytka była wcześniej używana w innym projekcie, wyczyść jej flash:
+1. **Rozłącz płytki.** Podłącz do komputera **samą płytkę radiową**: DevKit ESP32-C6 przez gniazdo **UART/COM**, albo **Seeed Studio XIAO ESP32-C6 / XIAO ESP32-C5** przez **USB-C**.
+2. Jeśli płytka była wcześniej używana w innym projekcie, wyczyść jej flash (reguła: `--chip` = układ na płytce radia: `esp32c6` lub `esp32c5`):
    ```powershell
+   # Dla ESP32-C6 (DevKit 4 MB / 8 MB oraz XIAO ESP32-C6):
    python -m esptool --chip esp32c6 --port COM7 erase-flash
+
+   # Dla Seeed Studio XIAO ESP32-C5:
+   python -m esptool --chip esp32c5 --port COM7 erase-flash
    ```
 3. Wgraj firmware radia pod adres `0x0`:
    ```powershell
