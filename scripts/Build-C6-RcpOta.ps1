@@ -55,8 +55,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "esptool merge-bin failed ($LASTEXITCODE)" }
     Write-Host "$Target 2xOTA RCP build complete (boot=$bootOffset, flash=$flashSize): $appBin & $factoryBin"
 
-    # Write SHA256SUMS.txt (LF) and manifest.json for the target output directory
-    $files = Get-ChildItem $outDir -File | Where-Object { $_.Name -notin @('SHA256SUMS.txt', 'manifest.json') } | Sort-Object Name
+    # Write SHA256SUMS.txt (LF) and manifest.json strictly for this RCP version
+    $files = Get-ChildItem $outDir -File | Where-Object { $_.Name -like "*$rcpVersion*" } | Sort-Object Name
     $sums = @()
     $fwList = @()
     foreach ($f in $files) {

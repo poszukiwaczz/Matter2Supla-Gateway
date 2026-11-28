@@ -1,5 +1,5 @@
 param(
-    [ValidateSet('standard','singleusb')][string]$Variant = 'standard',
+    [ValidateSet('standard')][string]$Variant = 'standard',
     [string]$SigningKey = (Join-Path $PSScriptRoot '..\private\update-signing-key.pem'),
     [string]$EspRoot = 'C:\esp',
     [switch]$UseConfiguredBuild,
@@ -7,8 +7,8 @@ param(
 )
 # One release path for the ESP32-S3 controller:
 #   build -> sign -> hash -> manifest -> release notes, all from one source tree.
-# Version/build numbers come only from firmware/controller/main/version.h; the
-# single-USB variant is CONFIG_M2S_SINGLE_USB_RCP_OTA=y (+1 on FW_BUILD).
+# Version/build numbers come only from firmware/controller/main/version.h.
+# Remote C6/C5 RCP OTA over UART1 (CONFIG_M2S_SINGLE_USB_RCP_OTA=y) is always enabled.
 # Outputs go to build-artifacts/<version>-b<build>/ and never overwrite anything.
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -21,7 +21,7 @@ $versionText = Get-Content -LiteralPath (Join-Path $source 'main\version.h') -Ra
 $base = [regex]::Match($versionText, '(?m)^#define FW_VERSION_BASE "([^"]+)"').Groups[1].Value
 $baseBuild = [int][regex]::Match($versionText, '(?m)^#define FW_BUILD_BASE (\d+)').Groups[1].Value
 if (!$base -or !$baseBuild) { throw 'version.h: missing FW_VERSION_BASE / FW_BUILD_BASE.' }
-if ($Variant -eq 'singleusb') { $version = "$base-singleusb"; $build = $baseBuild + 1 } else { $version = $base; $build = $baseBuild }
+$version = $base; $build = $baseBuild
 
 # A compile-only run can verify a version that already has a release.
 $release = Join-Path $root ("build-artifacts\{0}-b{1}" -f $version, $build)

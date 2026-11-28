@@ -110,14 +110,14 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 
 ```powershell
 # Wydanie ESP32-S3 (wymaga własnego klucza prywatnego ECDSA P-256 przez -SigningKey)
-.\scripts\Build-Release.ps1 -Variant standard -SigningKey .\private\update-signing-key.pem
-.\scripts\Build-Release.ps1 -Variant singleusb -SigningKey .\private\update-signing-key.pem
+.\scripts\Build-Release.ps1 -SigningKey .\private\update-signing-key.pem
 
 # Sama weryfikacja kompilacji (bez klucza, bez tworzenia paczki i bez zużycia FW_BUILD)
-.\scripts\Build-Release.ps1 -Variant standard -CompileOnly
+.\scripts\Build-Release.ps1 -CompileOnly
 
-# ESP32-C6 RCP (wariant 2xOTA)
-.\scripts\Build-C6-RcpOta.ps1
+# Radio Thread RCP (2xOTA): ESP32-C6 lub Seeed Studio XIAO ESP32-C5
+.\scripts\Build-C6-RcpOta.ps1 -Target esp32c6
+.\scripts\Build-C6-RcpOta.ps1 -Target esp32c5
 ```
 
 - Parametr `-SigningKey` domyślnie wskazuje `private/update-signing-key.pem` (plik lokalny, wykluczony z Git).
