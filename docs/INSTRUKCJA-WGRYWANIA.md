@@ -68,7 +68,9 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
    python -m esptool --chip esp32s3 --port COM8 erase-flash
    python -m esptool --chip esp32s3 --port COM8 write-flash 0x0 Matter2Supla-<wersja>-S3-N16R8-FULL-FLASH-0x0.bin
    ```
-5. **Gdy programator nie widzi płytki:** przytrzymaj przycisk **BOOT**, naciśnij i puść **RST/EN**, puść **BOOT** i ponów polecenie `esptool`.
+5. **Gdy programator nie widzi płytki / ponowne wgrywanie XIAO (`*-XIAO-USB-*`):**
+   - **DevKity ESP32-S3 / ESP32-C6:** po wgraniu firmware natywne gniazdo `USB` przestaje być portem COM dla komputera (obsługuje `UART1` między płytkami) — do ponownego wgrywania i podglądu logów używaj zawsze gniazda **`UART/COM`**. Jeśli programator nie łapie płytki: przytrzymaj **BOOT**, naciśnij i puść **RST/EN**, puść **BOOT** i ponów `esptool`.
+   - **Seeed Studio XIAO (`*-XIAO-USB-*`):** po wgraniu obrazu z dopiskiem `-USB` gniazdo USB-C na XIAO zostaje przełączone na komunikację UART z S3 (USB PHY wyłączone), więc po podpięciu do komputera port COM **nie pojawi się sam** — to normalne zachowanie, płytka nie jest uszkodzona. Aby ponownie wgrać XIAO po USB-C: **odłącz XIAO od S3, przytrzymaj przycisk BOOT, podepnij kabel USB-C do komputera, puść BOOT** (tryb pobierania z ROM działa zawsze) i uruchom `esptool … write-flash 0x0 …`. Zwykłe aktualizacje radia po pierwszym wgraniu wykonuj już z panelu S3 (`*-OTA.m2s`), bez podpinania XIAO do komputera.
 6. **Połącz płytki S3 ↔ radio (wybierz odpowiedni schemat dla swoich płytek):**
 
    #### Wariant 1 — Zwykłe DevKity: ESP32-S3 N16R8 + ESP32-C6 DevKitM-1 (4 MB / N8 8 MB)
@@ -124,6 +126,7 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 2. **`Failed to reset co-processor` / `Wait for response timeout` (w `0.3.5`):** radio nie odpowiada — sprawdź, czy na radiu jest wgrany właściwy plik dla danej płytki, czy kabel USB-C ma linie danych (D+/D-), czy nie są zamienione TX/RX oraz czy radio ma zasilanie. W **`0.3.9` i `0.4.7`** sieć `Matter-GW-XXXX` i panel HTTPS startują mimo braku radia, a po jego podłączeniu Thread rusza automatycznie bez restartu S3.
 3. **Błędy PSRAM lub ciągły restart przed logami aplikacji:** użyta płytka S3 to nie `N16R8` (brak 8 MB Octal PSRAM lub inny flash niż 16 MB).
 4. **Brak jakichkolwiek logów na UART:** sprawdź, czy na płytkę wgrano `*-FULL-FLASH-0x0.bin` pod `0x0` (a nie `*-APP.bin` pod `0x0`).
+5. **Komputer nie widzi XIAO po wgraniu `*-XIAO-USB-*`:** to normalne — w profilu `-USB` gniazdo USB-C jest przełączone na UART do S3. Aby wejść w tryb ponownego wgrywania, odłącz XIAO od S3, **przytrzymaj BOOT, podłącz kabel USB-C do komputera i puść BOOT** (tryb ROM bootloader). Na co dzień radio aktualizujesz już z panelu WWW S3 (`*-OTA.m2s`).
 
 ---
 
