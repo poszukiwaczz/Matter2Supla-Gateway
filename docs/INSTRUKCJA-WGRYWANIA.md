@@ -68,16 +68,18 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 5. **Gdy programator nie widzi płytki:** przytrzymaj przycisk **BOOT**, naciśnij i puść **RST/EN**, puść **BOOT** i ponów polecenie `esptool`.
 6. **Połącz płytki S3 ↔ radio:**
    - **ESP32-C6 (4 MB / N8 8 MB) kablem USB-C z liniami danych (D+/D-)** wpiętym w **natywne gniazda USB** obu płytek (nie w UART/COM), **albo** przewodami: `S3 GPIO19 (TX) → C6 GPIO12 (RX)`, `C6 GPIO13 (TX) → S3 GPIO20 (RX)`, `GND ↔ GND` (`UART1 2 Mb/s`).
-   - **Seeed Studio XIAO ESP32-C6 lub XIAO ESP32-C5 przewodami (krawędziowe piny D6/D7 są w tym samym miejscu na obu XIAO!):**
+   - **Seeed Studio XIAO ESP32-C6 przez wtyk USB-C do lutowania (zalecane, bez lutowania na pinach XIAO — pasuje do gotowych obudów pod tandem S3 + XIAO C6):**
 
-![Schemat podłączenia ESP32-S3 N16R8 z Seeed Studio XIAO ESP32-C6 / ESP32-C5](images/schemat-s3-xiao.png)
+![Schemat podłączenia ESP32-S3 N16R8 z Seeed Studio XIAO ESP32-C6 przez wtyk USB-C](images/schemat-s3-xiao.png)
 
-| Pin ESP32-S3 N16R8 | Pin Seeed Studio XIAO | XIAO ESP32-C6 | XIAO ESP32-C5 | Uwagi |
-|---|---|---|---|---|
-| **`5V`** | **`5V`** | zasilanie 5 V | zasilanie 5 V | **Łącz wyłącznie przy jednym zasilaczu (USB w S3).** Odłącz na czas wgrywania XIAO po USB-C. |
-| **`GND`** | **`GND`** | masa | masa | Zawsze wymagane (wspólna masa). |
-| **`GPIO19` (TX)** | **`D7` (RX)** | `GPIO17` | `GPIO12` | Linia danych S3 → XIAO (`UART1 2 Mb/s`). |
-| **`GPIO20` (RX)** | **`D6` (TX)** | `GPIO16` | `GPIO11` | Linia danych XIAO → S3 (`UART1 2 Mb/s`). |
+| Pad wtyku USB-C (XIAO C6) | Pin ESP32-S3 N16R8 | Sygnał w XIAO C6 | Uwagi |
+|---|---|---|---|
+| **`V` (czerwony)** | **`5Vin`** | zasilanie 5 V | Wymaga zwartej zworki **`IN-OUT`** na S3. **Nie łącz przy dwóch osobnych kablach USB.** |
+| **`G` (czarny)** | **`GND`** | masa | Wspólna masa. |
+| **`D-` (niebieski)** | **`19`** (`GPIO19` TX) | `GPIO12` (RX) | Linia danych S3 → XIAO (`UART1 2 Mb/s`, firmware `Matter2Supla-RCP-C6-XIAO-USB-...`). |
+| **`D+` (zielony)** | **`20`** (`GPIO20` RX) | `GPIO13` (TX) | Linia danych XIAO → S3 (`UART1 2 Mb/s`). |
+
+   - **Alternatywnie (po goldpinach krawędziowych XIAO — bez wtyku USB-C, dla `xiao-c6` oraz `xiao-c5`):** `S3 5Vin → XIAO 5V`, `GND ↔ GND`, `S3 GPIO19 (TX) → XIAO D7 (RX: GPIO17 C6 / GPIO12 C5)`, `XIAO D6 (TX: GPIO16 C6 / GPIO11 C5) → S3 GPIO20 (RX)`.
 
    - **Anteny XIAO:**
      - **XIAO ESP32-C6** ma wbudowaną antenę ceramiczną (aktywną domyślnie przez `GPIO3=LOW`, `GPIO14=LOW`) oraz złącze u.FL.

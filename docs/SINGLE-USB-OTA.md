@@ -1,5 +1,5 @@
 # Matter2Supla — Wersja Single-USB (`0.4.1-singleusb` + C6 `2×OTA` RCP)
-> Aktualny stan i wersje: [AI_MEMORY.md](../AI_MEMORY.md). Ten dokument opisuje architekturę wariantu single-USB.
+> Aktualne wersje i gotowe pliki: [README.md](../README.md) oraz [GitHub Releases](../../releases). Ten dokument opisuje architekturę zdalnego OTA radia RCP po UART1.
 
 **Pełna zdalna aktualizacja obu płytek (ESP32-S3 i ESP32-C6) z panelu WWW bramki po JEDNYM kabelku USB-C ↔ USB-C — bez żadnych dodatkowych przewodów `EN`/`BOOT`!**
 
