@@ -43,7 +43,7 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 3. Wgraj firmware radia pod adres `0x0`:
    ```powershell
    # ESP32-C6 4 MB (DevKitM-1, 2xOTA + gaszenie WS2812 + zdalne OTA z S3):
-   python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin
+   python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-4MB-1.1.2-c6-ota-FULL-FLASH-0x0.bin
 
    # ESP32-C6 N8 8 MB (DevKitM / DevKitC-1 N8, 2xOTA + gaszenie WS2812):
    python -m esptool --chip esp32c6 --port COM7 write-flash 0x0 Matter2Supla-RCP-C6-8MB-1.1.2-c6-ota-FULL-FLASH-0x0.bin

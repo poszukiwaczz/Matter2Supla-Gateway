@@ -44,7 +44,7 @@ Obsługiwane są oba warianty montażu (szczegóły i schemat graficzny: [INSTRU
 
 ## 3. Jednorazowe przygotowanie przed montażem
 
-1. **Jednorazowo po USB z komputera wgraj na radio pełny obraz `2×OTA` pod `0x0`** (właściwy plik dla Twojej płytki z [INSTRUKCJA-WGRYWANIA.md](INSTRUKCJA-WGRYWANIA.md#3-pierwsza-instalacja-na-czystych-płytkach-krok-po-kroku), np. `Matter2Supla-RCP-C6-1.1.2-c6-ota-FULL-FLASH-0x0.bin` lub `Matter2Supla-RCP-C6-XIAO-USB-1.1.2-c6-ota-FULL-FLASH-0x0.bin`).
+1. **Jednorazowo po USB z komputera wgraj na radio pełny obraz `2×OTA` pod `0x0`** (właściwy plik dla Twojej płytki z [INSTRUKCJA-WGRYWANIA.md](INSTRUKCJA-WGRYWANIA.md#3-pierwsza-instalacja-na-czystych-płytkach-krok-po-kroku), np. `Matter2Supla-RCP-C6-4MB-1.1.2-c6-ota-FULL-FLASH-0x0.bin` lub `Matter2Supla-RCP-C6-XIAO-USB-1.1.2-c6-ota-FULL-FLASH-0x0.bin`).
 2. **Wgraj na ESP32-S3 firmware `0.3.9` lub `0.4.7`** (po USB `*-FULL-FLASH-0x0.bin` na czystą płytkę albo przez OTA `*-OTA.m2s` na działającą bramkę).
 3. **Od tej chwili każdą kolejną aktualizację S3 (`M2SOTA3`) i radia (`M2SRCP1`) wykonujesz zdalnie z panelu WWW.**
 

@@ -14,7 +14,7 @@ if (!$Board) {
 }
 
 $profiles = @{
-    'c6-4mb'  = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.esp32c6';     work = 'lab-work\c6-rcp-2xota-scratch';      out = 'build-artifacts\c6-rcp-2xota';      prefix = 'Matter2Supla-RCP-C6';       chip = 13 }
+    'c6-4mb'      = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.esp32c6';     work = 'lab-work\c6-rcp-2xota-scratch';          out = 'build-artifacts\c6-rcp-2xota';          prefix = 'Matter2Supla-RCP-C6-4MB';      chip = 13 }
     'c6-8mb'  = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.esp32c6_8mb'; work = 'lab-work\c6-8mb-rcp-2xota-scratch';  out = 'build-artifacts\c6-8mb-rcp-2xota';  prefix = 'Matter2Supla-RCP-C6-8MB';   chip = 13 }
     'xiao-c6'     = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.xiao_c6';     work = 'lab-work\xiao-c6-rcp-2xota-scratch';     out = 'build-artifacts\xiao-c6-rcp-2xota';     prefix = 'Matter2Supla-RCP-C6-XIAO';     chip = 13 }
     'xiao-c6-usb' = @{ target = 'esp32c6'; defaults = 'sdkconfig.defaults.xiao_c6_usb'; work = 'lab-work\xiao-c6-usb-rcp-2xota-scratch'; out = 'build-artifacts\xiao-c6-usb-rcp-2xota'; prefix = 'Matter2Supla-RCP-C6-XIAO-USB'; chip = 13 }
