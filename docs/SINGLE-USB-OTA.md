@@ -33,7 +33,7 @@
 3. **Na starcie S3 (przed uruchomieniem OpenThread/Matter):**
    - `gateway::apply_pending_rcp_update()` otwiera `UART1 (TX19/RX20 @ 2 Mb/s)`.
    - S3 wysyła standardową ramkę HDLC **Spinel `CMD_RESET(SPINEL_RESET_PLATFORM)`** → działające C6 natychmiast wykonuje `esp_restart()`.
-   - Po restarcie C6 wchodzi w **750 ms okno startowe OTA** (`rcp_uart_ota_boot_window()`, które przy normalnym starcie natychmiast się zamyka po pierwszym bajcie Spinel `0x7E` — 0 ms opóźnienia!).
+   - Po restarcie C6 wchodzi w **750 ms okno startowe OTA** (`rcp_uart_ota_boot_window()`, które przy normalnym starcie natychmiast się zamyka po pierwszym bajcie Spinel `0x7E`). Uwaga: przy równoległym starcie S3 i C6 w wariancie `singleusb` (`0.4.5+`) okno OTA 750 ms może sporadycznie opóźnić inicjalizację Threada o jeden cykl odświeżania (~15 s), po czym Thread wstaje automatycznie.
    - S3 puka ramką `M2SO / RCP_PKT_KNOCK`, C6 odpowiada `RCP_PKT_READY`, a S3 przesyła obraz blokami po `1024 B` z kontrolą **CRC32** i ponawianiem (ok. **2–3 sekundy** dla ~320 KB!).
    - C6 zapisuje obraz do **nieaktywnego slotu `ota_0`/`ota_1`**, sprawdza pełne **SHA-256** całego obrazu, wywołuje `esp_ota_end()` + `esp_ota_set_boot_partition()` i restartuje się do nowej wersji.
 4. **Automatyczny Rollback na C6 (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`):**
