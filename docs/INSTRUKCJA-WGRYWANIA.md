@@ -28,9 +28,9 @@ Dla **ESP32-S3** wynik musi zawierać: `Detected flash size: 16MB` oraz `Embedde
 | Status | Wydanie | Plik ESP32-S3 (`0x0` na czystą płytkę) | Plik ESP32-C6 (`0x0` na czystą płytkę) | Uwagi |
 |---|---|---|---|---|
 | **STABILNA** | **`0.3.5`** (32 urz., test ~72 h PASS) | `Matter2Supla-0.3.5-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `8MB`)* | Zalecana do codziennej pracy. Wymaga sprawnego połączenia S3↔C6 już przy starcie. |
-| **KANDYDAT STABILNY** | **`0.3.6`** (32 urz., baza `0.3.5`) | `Matter2Supla-0.3.6-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `8MB`)* | Wszystko ze stabilnej `0.3.5` + Wi-Fi (`Matter-GW-XXXX`) i panel HTTPS startują nawet bez podłączonego C6; automatyczny powrót Thread po podłączeniu C6 bez restartu S3 *(w trakcie testów)*. |
-| **BETA DO TESTÓW** | **`0.4.5` standard** (64 urz.) | `Matter2Supla-0.4.5-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `1.1.1-c6-ota`)* | Skalowanie do 64 urządzeń + niezależny start Wi-Fi/panelu bez C6 *(w trakcie testów)*. |
-| **BETA DO TESTÓW** | **`0.4.5-singleusb`** (64 urz. + OTA C6) | `Matter2Supla-0.4.5-singleusb-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.1-c6-ota-FULL-FLASH-0x0.bin` *(później `*-OTA.m2s`)* | Zdalne OTA radia C6 po jednym kablu USB-C ↔ USB-C ([SINGLE-USB-OTA.md](SINGLE-USB-OTA.md)) + niezależny start Wi-Fi/panelu bez C6 *(w trakcie testów)*. |
+| **KANDYDAT STABILNY** | **`0.3.7`** (32 urz., baza `0.3.5`) | `Matter2Supla-0.3.7-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `8MB`)* | Wszystko ze stabilnej `0.3.5` + Wi-Fi (`Matter-GW-XXXX`) i panel HTTPS startują nawet bez podłączonego C6; automatyczny powrót Thread po podłączeniu C6 bez restartu S3 *(w trakcie testów)*. |
+| **BETA DO TESTÓW** | **`0.4.6` standard** (64 urz.) | `Matter2Supla-0.4.6-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-C6-4MB-FACTORY.bin` *(lub `1.1.1-c6-ota`)* | Skalowanie do 64 urządzeń + niezależny start Wi-Fi/panelu bez C6 *(w trakcie testów)*. |
+| **BETA DO TESTÓW** | **`0.4.6-singleusb`** (64 urz. + OTA C6) | `Matter2Supla-0.4.6-singleusb-S3-N16R8-FULL-FLASH-0x0.bin` | `Matter2Supla-RCP-C6-1.1.1-c6-ota-FULL-FLASH-0x0.bin` *(później `*-OTA.m2s`)* | Zdalne OTA radia C6 po jednym kablu USB-C ↔ USB-C ([SINGLE-USB-OTA.md](SINGLE-USB-OTA.md)) + niezależny start Wi-Fi/panelu bez C6 *(w trakcie testów)*. |
 
 ---
 
