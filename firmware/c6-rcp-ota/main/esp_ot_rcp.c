@@ -1,4 +1,6 @@
 #include "driver/gpio.h"
+#include "driver/rmt_tx.h"
+#include "esp_rom_sys.h"
 #include "soc/usb_serial_jtag_struct.h"
 
 #include <stdio.h>
@@ -21,8 +23,50 @@
 
 #define TAG "ot_esp_rcp"
 
+// Force onboard WS2812 RGB LED (GPIO8 on ESP32-C6-DevKitM-1) to RGB(0,0,0) on boot
+// and hold the data line LOW so power glitches never leave it latched ON.
+static void turn_off_ws2812_pin(gpio_num_t pin)
+{
+    rmt_channel_handle_t chan = NULL;
+    rmt_tx_channel_config_t tx_cfg = {
+        .gpio_num = pin,
+        .clk_src = RMT_CLK_SRC_DEFAULT,
+        .resolution_hz = 10000000,
+        .mem_block_symbols = 64,
+        .trans_queue_depth = 1,
+    };
+    if (rmt_new_tx_channel(&tx_cfg, &chan) == ESP_OK) {
+        rmt_encoder_handle_t enc = NULL;
+        rmt_copy_encoder_config_t enc_cfg = {};
+        if (rmt_new_copy_encoder(&enc_cfg, &enc) == ESP_OK) {
+            if (rmt_enable(chan) == ESP_OK) {
+                rmt_symbol_word_t zero_bits[24];
+                for (int i = 0; i < 24; ++i) {
+                    zero_bits[i].level0 = 1;
+                    zero_bits[i].duration0 = 4;
+                    zero_bits[i].level1 = 0;
+                    zero_bits[i].duration1 = 8;
+                }
+                rmt_transmit_config_t xfer = { .loop_count = 0 };
+                if (rmt_transmit(chan, enc, zero_bits, sizeof(zero_bits), &xfer) == ESP_OK) {
+                    rmt_tx_wait_all_done(chan, 50);
+                }
+                esp_rom_delay_us(100);
+                rmt_disable(chan);
+            }
+            rmt_del_encoder(enc);
+        }
+        rmt_del_channel(chan);
+    }
+    gpio_reset_pin(pin);
+    gpio_set_direction(pin, GPIO_MODE_OUTPUT);
+    gpio_set_level(pin, 0);
+}
+
 void app_main(void)
 {
+    turn_off_ws2812_pin(GPIO_NUM_8);
+
     // The native USB connector carries UART1 (GPIO12 RX / GPIO13 TX).
     // Release its USB PHY and D+ pull-up before UART driver assigns pins.
     USB_SERIAL_JTAG.conf0.dp_pullup = 0;
