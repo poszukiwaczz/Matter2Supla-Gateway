@@ -23,7 +23,10 @@ Mostek **Matter (Thread / Wi-Fi / LAN) → SUPLA Cloud + MQTT (Home Assistant Di
 
 ## Który obraz radia Thread (RCP) wybrać?
 
-Wszystkie poniższe obrazy radia `2×OTA` są dołączone bezpośrednio do wydań **`v0.3.9`** i **`v0.4.7`** (w `v0.3.5` użyj klasycznego `Matter2Supla-C6-4MB-FACTORY.bin` lub `8MB`):
+Wszystkie poniższe obrazy radia `2×OTA` są dołączone do wydań **`v0.3.9`** i **`v0.4.7`** (w `v0.3.5` użyj `Matter2Supla-C6-4MB-FACTORY.bin` lub `8MB`).
+- **Nazwa bez `8MB`** (`RCP-C6-1.1.2-...`) = **ESP32-C6 4 MB**; nazwa z **`8MB`** = **ESP32-C6 N8 8 MB**.
+- **Nazwa z `XIAO-USB`** = podłączenie przez **wtyk USB-C wpięty w XIAO** (jak w obudowie SUPLA, bez lutowania pinów XIAO).
+- **Nazwa `XIAO` (bez `-USB`)** = podłączenie przewodami bezpośrednio do **bocznych goldpinów `D6`/`D7`** na XIAO.
 
 | Płytka radiowa | Sposób podłączenia do S3 (`GPIO19`/`20`) | Plik na czystą płytkę (`0x0`) | Aktualizacja z panelu S3 | Status testu |
 |---|---|---|---|---|
