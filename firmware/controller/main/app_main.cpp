@@ -150,7 +150,7 @@ extern "C" bool m2s_c6_rcp_probe(int max_attempts)
 #if CONFIG_OPENTHREAD_RADIO_SPINEL_UART
     const uart_port_t port = UART_NUM_1;
     const uart_config_t cfg = {
-        .baud_rate = 2000000,
+        .baud_rate = CONFIG_M2S_RCP_UART_BAUDRATE,
         .data_bits = UART_DATA_8_BITS,
         .parity = UART_PARITY_DISABLE,
         .stop_bits = UART_STOP_BITS_1,
@@ -160,7 +160,9 @@ extern "C" bool m2s_c6_rcp_probe(int max_attempts)
     };
     if (uart_driver_install(port, 1024, 512, 0, nullptr, 0) != ESP_OK) return false;
     uart_param_config(port, &cfg);
-    uart_set_pin(port, GPIO_NUM_19, GPIO_NUM_20, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    uart_set_pin(port, static_cast<gpio_num_t>(CONFIG_M2S_RCP_UART_TX_PIN),
+                 static_cast<gpio_num_t>(CONFIG_M2S_RCP_UART_RX_PIN),
+                 UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
 
     // Spinel CMD_PROP_VALUE_GET(SPINEL_PROP_PROTOCOL_VERSION = 1) with FLG=2, IID=0, TID=1
     const uint8_t req[3] = {0x81u, 0x02u, 0x01u};
@@ -352,12 +354,14 @@ extern "C" void app_main()
     turn_off_ws2812_pin(GPIO_NUM_48);
     turn_off_ws2812_pin(GPIO_NUM_38);
 
+#if (CONFIG_M2S_RCP_UART_TX_PIN == 19) || (CONFIG_M2S_RCP_UART_RX_PIN == 20)
     // The native USB connector carries UART. Release its PHY and D+ pull-up
     // before the UART driver assigns the pins through the GPIO matrix.
     USB_SERIAL_JTAG.conf0.dp_pullup = 0;
     USB_SERIAL_JTAG.conf0.usb_pad_enable = 0;
     ESP_ERROR_CHECK(gpio_reset_pin(GPIO_NUM_19));
     ESP_ERROR_CHECK(gpio_reset_pin(GPIO_NUM_20));
+#endif
 
     esp_err_t err = ESP_OK;
 
@@ -436,7 +440,12 @@ extern "C" void app_main()
     ABORT_APP_ON_FAILURE(err == ESP_OK, ESP_LOGE(TAG, "Failed to start Matter, err:%d", err));
 
 #if defined(CONFIG_OPENTHREAD_BORDER_ROUTER) && defined(CONFIG_AUTO_UPDATE_RCP)
-    {
+    if (!m2s_openthread_is_ready()) {
+        // On a fresh ESP-Thread-BR (WRL-25497) the H2 may carry factory Zigbee or
+        // blank flash and won't answer Spinel yet — flash the bundled ot_rcp image.
+        ESP_LOGW(TAG, "RCP did not answer Spinel; flashing bundled H2 ot_rcp via GPIO7/8/17/18");
+        esp_ot_try_update_rcp(nullptr);
+    } else {
         esp_matter::lock::ScopedChipStackLock lock(portMAX_DELAY);
         using namespace chip::DeviceLayer;
         bool thread_was_enabled = ThreadStackMgr().IsThreadEnabled();

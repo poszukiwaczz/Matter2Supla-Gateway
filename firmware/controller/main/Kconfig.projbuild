@@ -9,4 +9,25 @@ menu "Matter2Supla gateway"
             over UART1. Requires the radio board to run the 2xOTA RCP firmware
             from firmware/c6-rcp-ota.
 
+    config M2S_RCP_UART_TX_PIN
+        int "UART1 TX GPIO to RCP radio"
+        default 19
+        help
+            ESP32-S3 GPIO used as UART1 TX to the Thread RCP co-processor
+            (19 for tandem N16R8+C6/C5, 18 for Espressif ESP-Thread-BR WRL-25497).
+
+    config M2S_RCP_UART_RX_PIN
+        int "UART1 RX GPIO from RCP radio"
+        default 20
+        help
+            ESP32-S3 GPIO used as UART1 RX from the Thread RCP co-processor
+            (20 for tandem N16R8+C6/C5, 17 for Espressif ESP-Thread-BR WRL-25497).
+
+    config M2S_RCP_UART_BAUDRATE
+        int "UART1 baud rate to RCP radio"
+        default 2000000
+        help
+            Spinel UART baud rate to the Thread RCP co-processor
+            (2000000 for Matter2Supla C6/C5 2xOTA RCP, 460800 for ESP-Thread-BR H2 ot_rcp).
+
 endmenu

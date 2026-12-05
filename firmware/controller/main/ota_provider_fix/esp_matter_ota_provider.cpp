@@ -263,6 +263,7 @@ void EspOtaProvider::HandleApplyUpdateRequest(app::CommandHandler *commandObj,
 
         // Either sends the response or an error status
         commandObj->AddResponse(commandPath, response);
+        matter_ota::on_apply_requested(requestor->mNodeId.GetNodeId());
     } else {
         commandObj->AddStatus(commandPath, Status::InvalidCommand);
     }
@@ -286,6 +287,7 @@ void EspOtaProvider::HandleNotifyUpdateApplied(app::CommandHandler *commandObj,
         commandObj->AddStatus(commandPath, Status::Success);
         // Finish OTA, set the set OtaAllowedOnce to false.
         requestor->mOtaAllowedOnce = false;
+        matter_ota::on_applied(requestor->mNodeId.GetNodeId(), commandData.softwareVersion);
     } else {
         commandObj->AddStatus(commandPath, Status::InvalidCommand);
     }

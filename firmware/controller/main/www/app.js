@@ -750,18 +750,35 @@
     button.disabled=discoveryNode===null||operation!==null;
     button.textContent=operation==="check"?"Sprawdzam…":"Sprawdź firmware";
     button.setAttribute("aria-busy",operation==="check"?"true":"false");
+    var cancelBtn=$("matter-ota-cancel");
+    if(cancelBtn)cancelBtn.hidden=operation===null;
+    if(operation===null){var prog=$("matter-ota-progress");if(prog)prog.hidden=true;}
   }
   function pollOta(node,epoch,remaining) {
     request("/api/matter/ota?node="+node,{cache:"no-store"}).then(function(r){if(!r.ok)throw Error("Błąd odczytu OTA");return r.json()}).then(function(j){
       if(epoch!==discoveryEpoch || node!==discoveryNode)return;
       otaCandidate=j.state==="available"?j:null;
       $("matter-ota-install").disabled=!otaCandidate;
-      var labels={idle:"Aktualizacja nie była sprawdzana",waiting:"Oczekiwanie na urządzenie i katalog DCL…",available:"Dostępna aktualizacja",authorized:"Zezwolono na jedną aktualizację. Oczekiwanie na transfer i potwierdzenie urządzenia.",no_confirmed_update:"Nie otrzymano potwierdzonej propozycji. Może nie być aktualizacji albo urządzenie lub katalog nie odpowiedziały."};
+      var active=j.state==="waiting"||j.state==="authorized"||j.state==="downloading"||j.state==="transferring"||j.state==="downloaded"||j.state==="applying";
+      var labels={idle:"Aktualizacja nie była sprawdzana",waiting:"Oczekiwanie na urządzenie i katalog DCL…",available:"Dostępna aktualizacja",authorized:"Zezwolono na jedną aktualizację. Oczekiwanie na zapytanie urządzenia…",downloading:"Pobieranie obrazu firmware z serwera producenta (HTTPS)…",transferring:"Wysyłanie firmware do urządzenia (Thread/BDX)…",downloaded:"Przesłano obraz. Oczekiwanie na potwierdzenie instalacji przez urządzenie…",applying:"Urządzenie wgrywa aktualizację i uruchamia się ponownie…",applied:"Aktualizacja zakończona pomyślnie! Odczytaj ponownie klastry, aby potwierdzić nową wersję.",failed:"Aktualizacja przerwana",no_confirmed_update:"Nie otrzymano potwierdzonej propozycji. Może nie być aktualizacji albo urządzenie lub katalog nie odpowiedziały."};
+      var progressLine="";
+      var prog=$("matter-ota-progress");
+      if(j.state==="transferring"||j.state==="downloaded"||j.state==="applying"||j.state==="applied"){
+        var pct=j.percent!==undefined?j.percent:(j.state==="applied"||j.state==="downloaded"||j.state==="applying"?100:0);
+        progressLine="\nPostęp: "+pct+"%"+(j.bytes_sent!==undefined&&j.image_bytes?" ("+j.bytes_sent+" / "+j.image_bytes+" B)":"");
+        if(prog){prog.hidden=false;prog.value=pct;}
+      }else if(j.state==="downloading"){
+        if(prog){prog.hidden=false;prog.removeAttribute("value");}
+      }else if(prog){prog.hidden=true;}
+      var cancelBtn=$("matter-ota-cancel");
+      if(cancelBtn)cancelBtn.hidden=!active;
       $("matter-ota-status").textContent=(labels[j.state]||j.state)+
+        (j.error?"\nBłąd: "+j.error:"")+
+        progressLine+
         (j.current_version!==undefined?"\nObecnie: "+(j.current_version_string||j.current_version):"")+
         (j.available_version!==undefined?"\nNowa wersja: "+(j.available_version_string||j.available_version)+" · "+(j.image_bytes?j.image_bytes+" B":"rozmiar niepodany"):"")+
         "\nŹródło: "+j.catalog;
-      if(j.state==="waiting"||j.state==="authorized"){
+      if(active){
         if(remaining>0){
           setTimeout(function(){if(epoch===discoveryEpoch)pollOta(node,epoch,remaining-1)},3000);
           return;
@@ -793,8 +810,17 @@
     setOtaOperation("install");
     $("matter-ota-install").disabled=true;otaCandidate=null;
     post("/api/matter/ota",{node:node,action:"install",version:candidate.available_version}).then(function(){
-      if(epoch===discoveryEpoch)pollOta(node,epoch,200);
+      if(epoch===discoveryEpoch)pollOta(node,epoch,600);
     }).catch(function(e){finishOtaError(node,epoch,e);});
+  });
+  if($("matter-ota-cancel"))$("matter-ota-cancel").addEventListener("click",function(){
+    if(discoveryNode===null)return;
+    var node=discoveryNode;
+    discoveryEpoch++;
+    setOtaOperation(null);
+    $("matter-ota-install").disabled=true;otaCandidate=null;
+    $("matter-ota-status").textContent="Anulowano oczekiwanie na aktualizację.";
+    post("/api/matter/ota",{node:node,action:"cancel"}).catch(function(){});
   });
   var openDevices={};
   function renderDevices() {

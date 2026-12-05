@@ -24,24 +24,33 @@
         .radio_mode = RADIO_MODE_NATIVE,      \
     }
 #elif CONFIG_OPENTHREAD_RADIO_SPINEL_UART
-#define ESP_OPENTHREAD_DEFAULT_RADIO_CONFIG()              \
-    {                                                      \
-        .radio_mode = RADIO_MODE_UART_RCP,                 \
-        .radio_uart_config = {                             \
-            .port = UART_NUM_1,                            \
-            .uart_config =                                 \
-                {                                          \
-                    .baud_rate = 2000000,                   \
-                    .data_bits = UART_DATA_8_BITS,         \
-                    .parity = UART_PARITY_DISABLE,         \
-                    .stop_bits = UART_STOP_BITS_1,         \
-                    .flow_ctrl = UART_HW_FLOWCTRL_DISABLE, \
-                    .rx_flow_ctrl_thresh = 0,              \
-                    .source_clk = UART_SCLK_DEFAULT,       \
-                },                                         \
-            .rx_pin = GPIO_NUM_20,                         \
-            .tx_pin = GPIO_NUM_19,                         \
-        },                                                 \
+#ifndef CONFIG_M2S_RCP_UART_TX_PIN
+#define CONFIG_M2S_RCP_UART_TX_PIN 19
+#endif
+#ifndef CONFIG_M2S_RCP_UART_RX_PIN
+#define CONFIG_M2S_RCP_UART_RX_PIN 20
+#endif
+#ifndef CONFIG_M2S_RCP_UART_BAUDRATE
+#define CONFIG_M2S_RCP_UART_BAUDRATE 2000000
+#endif
+#define ESP_OPENTHREAD_DEFAULT_RADIO_CONFIG()                        \
+    {                                                                \
+        .radio_mode = RADIO_MODE_UART_RCP,                           \
+        .radio_uart_config = {                                       \
+            .port = UART_NUM_1,                                      \
+            .uart_config =                                           \
+                {                                                    \
+                    .baud_rate = CONFIG_M2S_RCP_UART_BAUDRATE,       \
+                    .data_bits = UART_DATA_8_BITS,                   \
+                    .parity = UART_PARITY_DISABLE,                   \
+                    .stop_bits = UART_STOP_BITS_1,                   \
+                    .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,           \
+                    .rx_flow_ctrl_thresh = 0,                        \
+                    .source_clk = UART_SCLK_DEFAULT,                 \
+                },                                                   \
+            .rx_pin = static_cast<gpio_num_t>(CONFIG_M2S_RCP_UART_RX_PIN), \
+            .tx_pin = static_cast<gpio_num_t>(CONFIG_M2S_RCP_UART_TX_PIN), \
+        },                                                           \
     }
 #else
 #define ESP_OPENTHREAD_DEFAULT_RADIO_CONFIG()      \
@@ -86,7 +95,7 @@
 
 #define ESP_OPENTHREAD_RCP_UPDATE_CONFIG()                                                                                         \
     {                                                                                                                              \
-        .rcp_type = RCP_TYPE_ESP32H2_UART, .uart_rx_pin = 17, .uart_tx_pin = 18, .uart_port = 1, .uart_baudrate = 115200,          \
+        .rcp_type = RCP_TYPE_UART, .uart_rx_pin = 17, .uart_tx_pin = 18, .uart_port = 1, .uart_baudrate = 115200,                  \
         .reset_pin = 7, .boot_pin = 8, .update_baudrate = 460800, .firmware_dir = "/rcp_fw/ot_rcp", .target_chip = ESP32H2_CHIP,   \
     }
 
