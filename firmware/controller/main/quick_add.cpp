@@ -1094,6 +1094,7 @@ esp_err_t api_ota_post(httpd_req_t *req)
     esp_matter::lock::ScopedChipStackLock lock(portMAX_DELAY);
     esp_err_t error=ESP_ERR_INVALID_ARG;
     if(strcmp(action,"check")==0)error=matter_ota::check(node);
+    else if(strcmp(action,"cancel")==0)error=matter_ota::cancel(node);
     else if(strcmp(action,"install")==0) {
         const double version=json_number(j.get(),"version");
         if(std::isfinite(version) && version>0 && version<=UINT32_MAX && floor(version)==version)
