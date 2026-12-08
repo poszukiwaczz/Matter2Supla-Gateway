@@ -477,6 +477,47 @@
   var relayPending={}, relayRequestsInFlight=0, nextDevicesStatusAt=0;
   function paintDeviceTelemetry(){
     Array.prototype.forEach.call(document.querySelectorAll('.device-live'),function(el){var node=Number(el.getAttribute('data-live-node')),d=deviceCache.find(function(x){return x.node===node});el.innerHTML=d?liveMarkup(d.telemetry,node):'<p class="small muted">Urządzenie usunięto. Odśwież listę.</p>';});
+    updateDeviceSummaryAndChips();
+    Array.prototype.forEach.call(document.querySelectorAll('.dev-card'),function(card){
+      var node=Number(card.getAttribute('data-node')),d=deviceCache.find(function(x){return x.node===node});
+      if(!d)return;
+      var online=deviceIsOnline(d);
+      card.classList.toggle('offline',!online);
+      var st=card.querySelector('.dev-online-pill');
+      if(st){st.className='dev-pill dev-online-pill '+(online?'ok':'err');st.textContent=online?'Online':'Offline';}
+      var sub=card.querySelector('.dev-sub');
+      if(sub)sub.innerHTML=deviceSubtitleMarkup(d);
+      var met=card.querySelector('.dev-metrics');
+      if(met)met.innerHTML=deviceInlineMetrics(d);
+      var sw=card.querySelector('.dev-switch');
+      var r=devicePrimaryRelay(d);
+      if(r){
+        if(!sw){
+          var q=card.querySelector('.dev-quick');
+          if(q){
+            sw=document.createElement('button');
+            sw.type='button';
+            sw.className='dev-switch';
+            sw.title='Przełącz przekaźnik';
+            sw.setAttribute('aria-label','Przełącz przekaźnik');
+            sw.setAttribute('data-quick-ep',String(r.endpoint));
+            sw.addEventListener('click',function(e){
+              e.stopPropagation();
+              var cur=devicePrimaryRelay(deviceCache.find(function(x){return x.node===node;}));
+              if(cur)controlRelay(node,cur.endpoint,cur.value!==1);
+            });
+            q.insertBefore(sw,q.firstChild);
+          }
+        }
+        if(sw){
+          sw.classList.toggle('on',r.value===1);
+          sw.disabled=!!relayPending[node+':'+r.endpoint];
+          sw.setAttribute('aria-pressed',r.value===1?'true':'false');
+        }
+        var ic=card.querySelector('.dev-icon');
+        if(ic)ic.innerHTML='<svg viewBox="0 0 24 24"><path d="M12 2v6m-4-4v4m8-4v4M6 8h12v4a6 6 0 0 1-12 0V8Zm6 10v4"/></svg>';
+      }
+    });
   }
   function confirmRelayReports(){
     deviceCache.forEach(function(d){((d.telemetry||{}).values||[]).forEach(function(v){var key=d.node+':'+v.endpoint,p=relayPending[key];if(p&&v.kind==='onoff'&&v.valid&&v.value===(p.on?1:0)){p.cancelTimer();delete relayPending[key];toast('Stan urządzenia: '+(p.on?'włączone':'wyłączone'));}});});
@@ -844,41 +885,78 @@
     $("matter-ota-status").textContent="Anulowano oczekiwanie na aktualizację.";
     post("/api/matter/ota",{node:node,action:"cancel"}).catch(function(){});
   });
-  var openDevices={}, deviceFilter="all";
-  function deviceInlinePills(d) {
-    var t = d.telemetry || {}, vals = t.values || [], pills = [];
-    if (t.reachable === true) pills.push('<span class="dev-pill ok">Online</span>');
-    else if (t.reachable === false) pills.push('<span class="dev-pill err">Offline</span>');
+  var openDevices={}, activeDeviceSubtab={}, deviceFilter="all";
+  function deviceIsOnline(d) {
+    var t = d && d.telemetry;
+    if (!t) return false;
+    if (t.subscription_active === true) return true;
+    if (typeof t.last_report_age_s === "number" && t.last_report_age_s >= 0 && t.last_report_age_s < 3600) return true;
+    if (t.thread && typeof t.thread.last_heard_s === "number" && t.thread.last_heard_s >= 0 && t.thread.last_heard_s < 3600) return true;
+    return false;
+  }
+  function deviceIsRelay(d) {
+    return !!(d && d.telemetry && (d.telemetry.values || []).some(function (v) { return v.kind === "onoff"; }));
+  }
+  function devicePrimaryRelay(d) {
+    if (!d || !d.telemetry) return null;
+    return (d.telemetry.values || []).find(function (v) { return v.kind === "onoff" && v.valid && (v.value === 0 || v.value === 1); }) || null;
+  }
+  function deviceRssi(d) {
+    var th = d && d.telemetry && d.telemetry.thread;
+    return th && typeof th.average_rssi_dbm === "number" ? th.average_rssi_dbm : null;
+  }
+  function deviceSubtitleMarkup(d) {
+    var parts = ['<span class="dev-mono">node ' + esc(d.node) + '</span>'];
+    if (d.vid) parts.push('<span class="dev-mono">VID 0x' + d.vid.toString(16) + ' / PID 0x' + (d.pid || 0).toString(16) + '</span>');
+    var th = d && d.telemetry && d.telemetry.thread;
+    if (th && th.role) {
+      var roleLabel = th.role === "router" ? "router Thread" : th.role === "sleepy_end_device" ? "bateryjny Thread" : th.role === "leader" ? "lider Thread" : "Thread";
+      parts.push('<span>' + esc(roleLabel) + '</span>');
+    }
+    var rssi = deviceRssi(d);
+    if (rssi !== null) parts.push('<span>' + rssi + ' dBm</span>');
+    return parts.join('<span>·</span>');
+  }
+  function deviceInlineMetrics(d) {
+    var t = d.telemetry || {}, vals = t.values || [], chips = [];
+    var fmt = function (n, digits) { return Number(n).toLocaleString("pl-PL", { maximumFractionDigits: digits }); };
     vals.forEach(function (v) {
-      if (!v.valid) return;
-      if (v.kind === "onoff") pills.push('<span class="dev-pill ' + (v.value ? 'ok' : '') + '">' + (v.value ? 'WŁ' : 'WYŁ') + '</span>');
-      else if (v.kind === "active_power") pills.push('<span class="dev-pill">' + (Number(v.value) / 1000).toFixed(1).replace(".", ",") + ' W</span>');
-      else if (v.kind === "temperature") pills.push('<span class="dev-pill">' + (Number(v.value) / 100).toFixed(1).replace(".", ",") + ' °C</span>');
-      else if (v.kind === "humidity") pills.push('<span class="dev-pill">' + Math.round(Number(v.value) / 100) + '%</span>');
-      else if (v.kind === "battery") pills.push('<span class="dev-pill">🔋 ' + Math.round(Number(v.value) / 2) + '%</span>');
+      if (!v.valid || typeof v.value !== "number" || !isFinite(v.value)) return;
+      if (v.kind === "active_power") chips.push('<div class="metric-chip"><span>Moc:</span><b>' + esc(fmt(v.value, 1)) + ' W</b></div>');
+      else if (v.kind === "voltage") chips.push('<div class="metric-chip"><span>Napięcie:</span><b>' + esc(fmt(v.value, 1)) + ' V</b></div>');
+      else if (v.kind === "imported_energy") {
+        var et = energyText(v.raw) || (fmt(v.value, 2) + " kWh");
+        chips.push('<div class="metric-chip"><span>Energia:</span><b>' + esc(et) + '</b></div>');
+      }
+      else if (v.kind === "temperature") chips.push('<div class="metric-chip"><span>Temp:</span><b>' + esc(fmt(v.value, 1)) + ' °C</b></div>');
+      else if (v.kind === "humidity") chips.push('<div class="metric-chip"><span>Wilg.:</span><b>' + esc(fmt(v.value, 0)) + ' %</b></div>');
+      else if (v.kind === "battery") chips.push('<div class="metric-chip"><span>Bateria:</span><b>' + esc(fmt(v.value, 0)) + ' %</b></div>');
     });
-    if (t.rssi !== undefined && t.rssi !== null) pills.push('<span class="dev-pill">' + t.rssi + ' dBm</span>');
-    return pills.slice(0, 4).join("");
+    if (!chips.length && d.telemetry) {
+      var r = devicePrimaryRelay(d);
+      if (r) chips.push('<div class="metric-chip"><span>Stan:</span><b>' + (r.value === 1 ? 'Włączone' : 'Wyłączone') + '</b></div>');
+    }
+    return chips.slice(0, 3).join("");
   }
   function updateDeviceSummaryAndChips() {
     var sum = $("device-summary"), chips = $("device-filter-chips");
     var total = deviceCache.length;
-    var online = deviceCache.filter(function (d) { return d.telemetry && d.telemetry.reachable === true; }).length;
-    var relays = deviceCache.filter(function (d) { return d.telemetry && (d.telemetry.values || []).some(function (v) { return v.kind === "onoff"; }); }).length;
+    var online = deviceCache.filter(deviceIsOnline).length;
+    var relays = deviceCache.filter(deviceIsRelay).length;
     var sensors = total - relays;
     if (sum) {
       sum.innerHTML =
-        '<div class="dev-mini"><div><small>Urządzenia</small><strong>' + total + '</strong></div></div>' +
-        '<div class="dev-mini"><div><small>Online</small><strong style="color:var(--accent)">' + online + ' / ' + total + '</strong></div></div>' +
-        '<div class="dev-mini"><div><small>Przekaźniki</small><strong>' + relays + '</strong></div></div>' +
-        '<div class="dev-mini"><div><small>Czujniki</small><strong>' + sensors + '</strong></div></div>';
+        '<div class="dev-mini"><div><small>Wszystkie urządzenia</small><strong>' + total + '</strong></div><span class="dev-pill">Matter</span></div>' +
+        '<div class="dev-mini"><div><small>Online</small><strong style="color:var(--accent)">' + online + ' / ' + total + '</strong></div><span class="dot' + (online ? ' live' : '') + '"></span></div>' +
+        '<div class="dev-mini"><div><small>Przekaźniki / sieciowe</small><strong>' + relays + '</strong></div><span class="dev-pill">mesh</span></div>' +
+        '<div class="dev-mini"><div><small>Czujniki</small><strong>' + sensors + '</strong></div><span class="dev-pill">pomiary</span></div>';
     }
     if (chips) {
       var defs = [["all","Wszystkie ("+total+")"],["online","Online ("+online+")"],["relay","Przekaźniki ("+relays+")"],["sensor","Czujniki ("+sensors+")"]];
       chips.innerHTML = defs.map(function (c) {
-        return '<button class="dev-chip' + (deviceFilter === c[0] ? ' active' : '') + '" data-df="' + c[0] + '">' + c[1] + '</button>';
+        return '<button type="button" class="dev-chip' + (deviceFilter === c[0] ? ' active' : '') + '" data-df="' + c[0] + '">' + c[1] + '</button>';
       }).join("");
-      Array.prototype.forEach.call(chips.querySelectorAll(".dev-chip"), function (b) {
+      if (chips.querySelectorAll) Array.prototype.forEach.call(chips.querySelectorAll(".dev-chip"), function (b) {
         b.addEventListener("click", function () { deviceFilter = b.getAttribute("data-df"); renderDevices(); });
       });
     }
@@ -891,93 +969,194 @@
         return '<option value="' + d.node + '">' + esc(d.name || "Urządzenie") + ' (node ' + d.node + ')</option>';
       }).join("");
   }
+  function showMatterPanelForTab(host, node, tab) {
+    var panel = $("matter-capabilities");
+    if (!panel || !host) return;
+    var sDisc = $("matter-section-discovery"), sOta = $("matter-section-ota"), sRep = $("matter-section-replace");
+    if (sDisc) sDisc.hidden = (tab !== "advanced");
+    if (sOta) sOta.hidden = (tab !== "ota");
+    if (sRep) sRep.hidden = (tab !== "advanced");
+    panel.open = true;
+    host.appendChild(panel);
+  }
   function renderDevices() {
     stashMatterCapabilities();
-    Array.prototype.forEach.call(document.querySelectorAll("details.device"),function(el){openDevices[el.getAttribute("data-node")]=el.open;});
-      $("devices-msg").textContent = "";
-      updateDeviceSummaryAndChips();
-      var query = $("device-search").value.toLocaleLowerCase("pl").trim();
-      var list = deviceCache.filter(function (d) {
-        if (deviceFilter === "online" && !(d.telemetry && d.telemetry.reachable === true)) return false;
-        if (deviceFilter === "relay" && !(d.telemetry && (d.telemetry.values || []).some(function (v) { return v.kind === "onoff"; }))) return false;
-        if (deviceFilter === "sensor" && (d.telemetry && (d.telemetry.values || []).some(function (v) { return v.kind === "onoff"; }))) return false;
-        return (String(d.name || "") + " " + d.node).toLocaleLowerCase("pl").indexOf(query) >= 0;
+    $("devices-msg").textContent = "";
+    updateDeviceSummaryAndChips();
+    var query = $("device-search").value.toLocaleLowerCase("pl").trim();
+    var list = deviceCache.filter(function (d) {
+      if (deviceFilter === "online" && !deviceIsOnline(d)) return false;
+      if (deviceFilter === "relay" && !deviceIsRelay(d)) return false;
+      if (deviceFilter === "sensor" && deviceIsRelay(d)) return false;
+      return (String(d.name || "") + " " + d.node).toLocaleLowerCase("pl").indexOf(query) >= 0;
+    });
+    var sortBy = $("device-sort").value;
+    list.sort(function (a, b) {
+      if (sortBy === "name") return String(a.name).localeCompare(String(b.name), "pl");
+      if (sortBy === "rssi") return (deviceRssi(b) ?? -999) - (deviceRssi(a) ?? -999);
+      return a.node - b.node;
+    });
+    if (!list.length) {
+      $("devices").innerHTML = '<div class="card"><div class="empty">' + (query || deviceFilter !== "all" ? 'Brak urządzeń pasujących do filtra.' : 'Jeszcze tu pusto. Dodaj pierwsze urządzenie Matter.') + '</div></div>';
+      return;
+    }
+    $("devices").innerHTML = list.map(function (d) {
+      var isOpen = !!openDevices[d.node];
+      var tab = activeDeviceSubtab[d.node] || "overview";
+      var online = deviceIsOnline(d);
+      var relay = devicePrimaryRelay(d);
+      var iconSvg = deviceIsRelay(d)
+        ? '<svg viewBox="0 0 24 24"><path d="M12 2v6m-4-4v4m8-4v4M6 8h12v4a6 6 0 0 1-12 0V8Zm6 10v4"/></svg>'
+        : '<svg viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z"/></svg>';
+      var switchHtml = relay
+        ? '<button type="button" class="dev-switch' + (relay.value === 1 ? ' on' : '') + '" data-quick-ep="' + relay.endpoint + '" title="Przełącz przekaźnik" aria-label="Przełącz przekaźnik" aria-pressed="' + (relay.value === 1 ? 'true' : 'false') + '"' + (relayPending[d.node + ':' + relay.endpoint] ? ' disabled' : '') + '></button>'
+        : '';
+      return '<div class="dev-card' + (isOpen ? ' open' : '') + (online ? '' : ' offline') + '" data-node="' + d.node + '">' +
+        '<div class="dev-header">' +
+          '<div class="dev-id">' +
+            '<div class="dev-icon">' + iconSvg + '</div>' +
+            '<div class="dev-title-wrap">' +
+              '<div class="dev-name-row"><span class="dev-title">' + esc(d.name || "Urządzenie") + '</span><span class="dev-pill dev-online-pill ' + (online ? 'ok' : 'err') + '">' + (online ? 'Online' : 'Offline') + '</span></div>' +
+              '<div class="dev-sub">' + deviceSubtitleMarkup(d) + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="dev-metrics">' + deviceInlineMetrics(d) + '</div>' +
+          '<div class="dev-quick">' +
+            switchHtml +
+            '<button type="button" class="btn small-btn identify-dev" title="Mignij diodą (Identify 10 s)">Lokalizuj</button>' +
+            '<svg class="dev-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>' +
+          '</div>' +
+        '</div>' +
+        (isOpen ? (
+          '<div class="dev-body">' +
+            '<div class="dev-subtabs">' +
+              '<button type="button" class="dev-subtab' + (tab === 'overview' ? ' active' : '') + '" data-subtab="overview">Podgląd i nazwa</button>' +
+              '<button type="button" class="dev-subtab' + (tab === 'ota' ? ' active' : '') + '" data-subtab="ota">Firmware OTA</button>' +
+              '<button type="button" class="dev-subtab' + (tab === 'advanced' ? ' active' : '') + '" data-subtab="advanced">Klastry, SUPLA i podmiana</button>' +
+            '</div>' +
+            (tab === 'overview' ? (
+              '<div class="device-live" data-live-node="' + d.node + '">' + liveMarkup(d.telemetry, d.node) + '</div>' +
+              '<div class="dev-rename-bar">' +
+                '<input class="dev-name" type="text" maxlength="39" aria-label="Nazwa urządzenia node ' + d.node + '" value="' + esc(d.name || "") + '">' +
+                '<button type="button" class="btn small-btn save-dev">Zapisz nazwę</button>' +
+              '</div>'
+            ) : '') +
+            (tab === 'ota' ? '<div class="matter-slot-ota"></div>' : '') +
+            (tab === 'advanced' ? (
+              '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
+                '<button type="button" class="btn small-btn scan-dev">Odśwież klastry</button>' +
+              '</div>' +
+              '<div class="matter-slot-adv"></div>' +
+              '<div class="dev-danger-zone">' +
+                '<span class="small muted">Usunięcie rozparowuje urządzenie z bramki Matter.</span>' +
+                '<button type="button" class="btn small-btn danger del-dev">Usuń z bramki</button>' +
+              '</div>'
+            ) : '') +
+          '</div>'
+        ) : '') +
+      '</div>';
+    }).join("");
+
+    Array.prototype.forEach.call(document.querySelectorAll(".dev-card"), function (card) {
+      var node = card.getAttribute("data-node"), numNode = Number(node);
+      var tab = activeDeviceSubtab[node] || "overview";
+
+      card.querySelector(".dev-header").addEventListener("click", function () {
+        openDevices[node] = !openDevices[node];
+        if (!activeDeviceSubtab[node]) activeDeviceSubtab[node] = "overview";
+        renderDevices();
+        if (openDevices[node]) loadDeviceTelemetry();
       });
-      list.sort(function (a,b) { return $("device-sort").value === "name" ? String(a.name).localeCompare(String(b.name),"pl") : a.node-b.node; });
-      if (!list.length) {
-        $("devices").innerHTML = '<div class="empty">' + (query || deviceFilter !== "all" ? 'Brak urządzeń pasujących do filtra.' : 'Jeszcze tu pusto. Dodaj pierwsze urządzenie Matter.') + '</div>';
-        return;
+
+      var sw = card.querySelector(".dev-switch");
+      if (sw) sw.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var ep = Number(sw.getAttribute("data-quick-ep"));
+        var d = deviceCache.find(function (x) { return x.node === numNode; });
+        var r = devicePrimaryRelay(d);
+        if (r) controlRelay(numNode, ep, r.value !== 1);
+      });
+
+      var idBtn = card.querySelector(".identify-dev");
+      if (idBtn) idBtn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        post("/api/device/identify", { node: numNode, seconds: 10 })
+          .then(function (j) { toast(j.message || "Wysłano Identify (miga 10 s)."); })
+          .catch(function (err) { toast(err.message || "Nie udało się wysłać Identify."); });
+      });
+
+      Array.prototype.forEach.call(card.querySelectorAll(".dev-subtab"), function (btn) {
+        btn.addEventListener("click", function () {
+          var nextTab = btn.getAttribute("data-subtab");
+          activeDeviceSubtab[node] = nextTab;
+          if (nextTab === "ota") {
+            var epoch = ++discoveryEpoch;
+            clearProposal();
+            discoveryOwner = node;
+            discoveryNode = numNode;
+            populateReplaceSelect(node);
+            var dev = deviceCache.find(function (d) { return d.node === numNode; });
+            $("matter-capabilities-heading").textContent = "Firmware OTA · " + (dev && dev.name ? dev.name : "node " + node);
+            setOtaOperation(null);
+            $("matter-ota-status").textContent = "Odczytuję stan aktualizacji…";
+            renderDevices();
+            pollOta(numNode, epoch, 0);
+            return;
+          }
+          if (nextTab === "advanced") {
+            if (discoveryOwner !== node) {
+              clearProposal();
+              discoveryOwner = node;
+              discoveryNode = numNode;
+            }
+            populateReplaceSelect(node);
+            var dev2 = deviceCache.find(function (d) { return d.node === numNode; });
+            $("matter-capabilities-heading").textContent = "Klastry, SUPLA i podmiana · " + (dev2 && dev2.name ? dev2.name : "node " + node);
+          }
+          renderDevices();
+        });
+      });
+
+      if (openDevices[node]) {
+        if (tab === "ota" && discoveryOwner === node) showMatterPanelForTab(card.querySelector(".matter-slot-ota"), node, "ota");
+        if (tab === "advanced" && discoveryOwner === node) showMatterPanelForTab(card.querySelector(".matter-slot-adv"), node, "advanced");
       }
-      $("devices").innerHTML = list.map(function (d) {
-        return '<details class="device" data-node="' + d.node + '"'+(openDevices[d.node]?' open':'')+'>' +
-          '<summary class="head"><span>' + esc(d.name || "Urządzenie") + '</span><span class="dev-head-meta">' + deviceInlinePills(d) + '<span class="node-tag">node ' + d.node + '</span></span></summary>' +
-          '<div class="meta">' + (d.vid ? "Vendor 0x" + d.vid.toString(16) + " / Product 0x" + (d.pid || 0).toString(16) : "Producent: brak danych") + '</div>' +
-          '<div class="device-live" data-live-node="' + d.node + '">' + liveMarkup(d.telemetry,d.node) + '</div>' +
-          '<div class="actions">' +
-            '<input class="dev-name" type="text" maxlength="39" aria-label="Nazwa urządzenia node ' + d.node + '" value="' + esc(d.name || "") + '">' +
-            '<button class="btn small-btn save-dev">Zapisz</button>' +
-            '<button class="btn small-btn identify-dev" title="Mignij diodą (Identify 10 s)">Lokalizuj</button>' +
-            '<button class="btn small-btn scan-dev">Sprawdź klastry</button>' +
-            '<button class="btn small-btn ota-dev">Firmware OTA</button>' +
-            '<button class="btn small-btn danger del-dev">Usuń z bramki</button>' +
-          '</div></details>';
-      }).join("");
-      Array.prototype.forEach.call(document.querySelectorAll(".device"), function (el) {
-        var node = el.getAttribute("data-node");
-        placeMatterCapabilities(el,node);
-        el.addEventListener("toggle",function(){
-          openDevices[node]=el.open;
-          if(el.open && !el.querySelector(".live-values"))loadDeviceTelemetry();
-        });
-        el.querySelector(".save-dev").addEventListener("click", function () {
-          if (!el.querySelector(".dev-name").value.trim()) { toast("Nazwa urządzenia nie może być pusta."); return; }
-          post("/api/device/rename", { node: Number(node), name: el.querySelector(".dev-name").value })
-            .then(function (j) { if (j.ok) { loadDevices(); toast("Zapisano nazwę urządzenia."); } else toast(j.message || "Nie zapisano nazwy."); }).catch(function () { toast("Brak odpowiedzi bramki."); });
-        });
-        if (el.querySelector(".identify-dev")) el.querySelector(".identify-dev").addEventListener("click", function () {
-          post("/api/device/identify", { node: Number(node), seconds: 10 })
-            .then(function (j) { toast(j.message || "Wysłano Identify."); })
-            .catch(function (e) { toast(e.message || "Nie udało się wysłać Identify."); });
-        });
-        el.querySelector(".ota-dev").addEventListener("click", function () {
-          var epoch = ++discoveryEpoch;
-          clearProposal();
-          discoveryOwner = node;
-          discoveryNode = Number(node);
-          populateReplaceSelect(node);
-          var device = deviceCache.find(function (d) { return d.node === Number(node); });
-          $("matter-capabilities-heading").textContent = "Firmware OTA · " + (device && device.name ? device.name : "node " + node);
-          $("matter-capabilities").open = true;
-          placeMatterCapabilities(el, node);
-          setOtaOperation(null);
-          $("matter-ota-status").textContent = "Odczytuję stan aktualizacji…";
-          pollOta(Number(node), epoch, 0);
-          if ($("matter-ota-check") && $("matter-ota-check").scrollIntoView) $("matter-ota-check").scrollIntoView({ behavior: "smooth", block: "nearest" });
-        });
-        el.querySelector(".scan-dev").addEventListener("click", function () {
-          populateReplaceSelect(node);
-          var epoch = ++discoveryEpoch;
-          clearProposal();
-          discoveryOwner=node;
-          var device=deviceCache.find(function(d){return d.node===Number(node);});
-          $("matter-capabilities-heading").textContent="Możliwości Matter · "+(device&&device.name?device.name:"node "+node);
-          $("matter-capabilities").open=true;
-          placeMatterCapabilities(el,node);
-          $("matter-discovery-result").textContent = "Zlecam odczyt klastrów…";
-          post("/api/matter/discovery", {node:Number(node)}).then(function () {
-            renderDiscovery(Number(node), epoch, 31);
-          }).catch(function (error) {
-            if (epoch === discoveryEpoch) $("matter-discovery-result").textContent = error.message;
-          });
-        });
-        el.querySelector(".del-dev").addEventListener("click", function () {
-          if (!confirm("Usunąć urządzenie (node " + node + ") z bramki Matter? Jeśli zechcesz je dodać ponownie, trzeba będzie je sparować.")) return;
-          post("/api/device/remove", { node: Number(node) }).then(function (j) {
-            if (!j.ok) alert(j.message || "Błąd usuwania");
-            loadDevices(); tick();
-          }).catch(function () { toast("Nie udało się zlecić usunięcia urządzenia."); });
+
+      var saveBtn = card.querySelector(".save-dev");
+      if (saveBtn) saveBtn.addEventListener("click", function () {
+        var inp = card.querySelector(".dev-name");
+        if (!inp || !inp.value.trim()) { toast("Nazwa urządzenia nie może być pusta."); return; }
+        post("/api/device/rename", { node: numNode, name: inp.value })
+          .then(function (j) { if (j.ok) { loadDevices(); toast("Zapisano nazwę urządzenia."); } else toast(j.message || "Nie zapisano nazwy."); })
+          .catch(function () { toast("Brak odpowiedzi bramki."); });
+      });
+
+      var scanBtn = card.querySelector(".scan-dev");
+      if (scanBtn) scanBtn.addEventListener("click", function () {
+        var epoch = ++discoveryEpoch;
+        clearProposal();
+        discoveryOwner = node;
+        populateReplaceSelect(node);
+        var dev = deviceCache.find(function (d) { return d.node === numNode; });
+        $("matter-capabilities-heading").textContent = "Możliwości Matter · " + (dev && dev.name ? dev.name : "node " + node);
+        showMatterPanelForTab(card.querySelector(".matter-slot-adv"), node, "advanced");
+        $("matter-discovery-result").textContent = "Zlecam odczyt klastrów…";
+        post("/api/matter/discovery", { node: numNode }).then(function () {
+          renderDiscovery(numNode, epoch, 31);
+        }).catch(function (error) {
+          if (epoch === discoveryEpoch) $("matter-discovery-result").textContent = error.message;
         });
       });
+
+      var delBtn = card.querySelector(".del-dev");
+      if (delBtn) delBtn.addEventListener("click", function () {
+        if (!confirm("Usunąć urządzenie (node " + node + ") z bramki Matter? Jeśli zechcesz je dodać ponownie, trzeba będzie je sparować.")) return;
+        post("/api/device/remove", { node: numNode }).then(function (j) {
+          if (!j.ok) alert(j.message || "Błąd usuwania");
+          loadDevices(); tick();
+        }).catch(function () { toast("Nie udało się zlecić usunięcia urządzenia."); });
+      });
+    });
   }
 
   /* ---- wifi ----------------------------------------------------------------- */
