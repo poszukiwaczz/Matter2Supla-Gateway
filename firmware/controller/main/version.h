@@ -3,7 +3,7 @@
 // unique FW_BUILD: scripts/Build-Release.ps1 refuses to reuse a number already
 // recorded in build-artifacts/*/manifest.json.
 #include "sdkconfig.h"
-#define FW_VERSION_BASE "0.4.8"
-#define FW_BUILD_BASE 40800
+#define FW_VERSION_BASE "0.4.9"
+#define FW_BUILD_BASE 40900
 #define FW_VERSION FW_VERSION_BASE
 #define FW_BUILD FW_BUILD_BASE

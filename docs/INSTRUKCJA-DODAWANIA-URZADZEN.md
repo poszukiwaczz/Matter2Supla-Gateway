@@ -55,11 +55,33 @@ Ten tryb pozwala dodać urządzenie, które **już działa w innym systemie** (u
 
 ---
 
-## 4. Co dzieje się po dodaniu urządzenia?
+## 4. Zarządzanie urządzeniami w panelu „Urządzenia”
 
-1. Urządzenie pojawia się w zakładce **Urządzenia** z nadanym numerem `node`.
-2. Bramka automatycznie odczytuje obsługiwane funkcje (klastry Matter: przekaźnik On/Off, temperatura, wilgotność, licznik energii) i wystawia je jako kanały w **SUPLA Cloud** oraz (jeśli włączone) w **MQTT**.
-3. W zakładce **Urządzenia** możesz zmienić nazwę urządzenia oraz podejrzeć jego klastry (**„Sprawdź klastry”**) i bieżącą telemetrię.
+Po dodaniu urządzenie pojawia się w zakładce **Urządzenia** z nadanym numerem `node`, a bramka automatycznie wystawia obsługiwane funkcje (przekaźnik On/Off, temperatura, wilgotność, kontaktron, ruch, licznik energii) jako kanały w **SUPLA Cloud** i (jeśli włączone) w **MQTT**.
+
+### Szybki podgląd, filtry i Lokalizuj (od `0.3.11` / `0.4.9`)
+- **Pasek podsumowania i filtry:** nad listą urządzeń widać liczniki (*Urządzenia*, *Online*, *Przekaźniki*, *Czujniki*) oraz szybkie filtry (*Wszystkie*, *Przekaźniki*, *Czujniki*, *Online*, *Offline*).
+- **Pigułki statusu na zwiniętych kafelkach:** bez rozwijania urządzenia widzisz jego dostępność (`Online` / `Offline`), stan przekaźnika (`WŁ` / `WYŁ`) oraz aktualną telemetrię (`W`, `°C`, `%`, bateria, `dBm`).
+- **Lokalizuj (Identify 10 s):** przycisk **„Lokalizuj”** na kafelku wysyła polecenie Matter *Identify* — urządzenie zamruga diodą (lub da sygnał świetlny) przez ok. 10 sekund, co ułatwia odnalezienie właściwego gniazdka lub czujnika w domu.
+- **Rozwinięcie kafelka:** pozwala zmienić nazwę urządzenia, sterować przekaźnikiem, podejrzeć szczegółowe klastry (**„Sprawdź klastry”**) oraz zarządzać przypisaniem licznika energii.
+
+### Aktualizacja firmware urządzenia Matter (`Firmware OTA`, od `0.3.10` / `0.4.8`)
+1. Na kafelku urządzenia (lub po jego rozwinięciu) kliknij **„Firmware OTA”** — nie trzeba wcześniej klikać „Sprawdź klastry”.
+2. Bramka odpyta urządzenie i publiczny katalog **CSA DCL (MainNet)** o nowszą wersję oprogramowania producenta.
+3. Jeśli urządzenie ma już aktualne oprogramowanie, panel od razu wyświetli komunikat **„Masz już najnowszą wersję”** wraz z czytelnym numerem wersji (np. `1.4.12 (17039372)`).
+4. Jeśli dostępna jest aktualizacja, zobaczysz wersję docelową i przycisk **„Zainstaluj aktualizację”** — instalacja wymaga Twojego wyraźnego potwierdzenia, a jej postęp widać na żywo w panelu.
+
+### Podmiana zepsutego urządzenia w te same kanały SUPLA (od `0.3.11` / `0.4.9`)
+Gdy stare urządzenie Matter ulegnie awarii, nie musisz tracić historii pomiarów, harmonogramów ani scen w SUPLA Cloud:
+1. Najpierw dodaj **nowe urządzenie** do bramki normalnie (w zakładce **Dodaj**) — dostanie nowy numer `node`.
+2. W zakładce **Urządzenia** otwórz sekcję **„Podmiana urządzenia (przejmij kanały SUPLA)”**.
+3. Wybierz **stare (zepsute) urządzenie** oraz **nowe urządzenie**, a następnie kliknij **„Podmień i przejmij kanały SUPLA”**.
+4. Bramka przepisze istniejące numery kanałów SUPLA ze starego `node` na nowe w pamięci NVS i automatycznie się zrestartuje. Po starcie nowe urządzenie pracuje w tych samych kanałach SUPLA.
+
+### Mapa sieci Thread (od `0.3.11` / `0.4.9`)
+W zakładce **Diagnostyka** znajduje się panel **„Mapa sieci Thread”**:
+- Kliknij **„Odśwież mapę”**, aby jednorazowo pobrać aktualną topologię sąsiadów i routerów z radia Thread (mapa nie obciąża bramki w tle).
+- Graf SVG i tabela pod nim pokazują bramkę (Leader/Router), sąsiednie urządzenia Thread oraz jakość łącza (`RSSI` w dBm i `LQI`) oznaczoną kolorem (zielony = silny sygnał, żółty = średni, czerwony = słaby).
 
 ---
 

@@ -208,6 +208,41 @@ $("gateway-update-rcp").addEventListener("click",function(){return installFirmwa
 $("gateway-rollback").addEventListener("click",function(){action(this,"update-status",async epoch=>{if(!confirm("Uruchomić poprzednią potwierdzoną aplikację lub obraz odzyskiwania? Ustawienia NVS pozostaną bez zmian."))return;const result=await api.post("/api/gateway/rollback",{confirm:"ROLLBACK"});if(epoch===api.epoch())$("update-status").textContent=result.message;});});
 $("cloud-map-download").addEventListener("click",function(){action(this,"cloud-map-result",async epoch=>{const map=await get("/api/gateway/cloud-map");if(epoch!==api.epoch())return;api.download("matter2supla-cloud-map.json",JSON.stringify(map,null,2),"application/json");$("cloud-map-result").textContent="Pobrano mapę numerów kanałów i podurządzeń, bez AuthKey i haseł. To nie zmienia publicznego Cloud.";});});
 $("mqtt-save").addEventListener("click",function(){action(this,"mqtt-status",async epoch=>{const uri=$("mqtt-uri").value.trim();if($("mqtt-enabled").checked&&uri.startsWith("mqtt://")&&!confirm("Wybrano MQTT bez szyfrowania. Kontynuować dla tej sieci lokalnej?"))return;const result=await api.post("/api/mqtt",{enabled:$("mqtt-enabled").checked,uri,user:$("mqtt-user").value,password:$("mqtt-password").value,ca:$("mqtt-ca").value});$("mqtt-password").value="";if(epoch===api.epoch())$("mqtt-status").textContent=result.message;});});
+function renderThreadMap(data){
+ const status=$("thread-map-status"),svg=$("thread-map-svg"),wrap=$("thread-map-table-wrap");
+ if(!status||!svg||!wrap)return;
+ if(!data||!data.ok){status.textContent=(data&&data.message)||"Nie udało się odczytać mapy Thread.";svg.hidden=true;wrap.innerHTML="";return;}
+ const neighbors=data.neighbors||[],routers=data.routers||[];
+ status.textContent="Bramka: "+data.role+" (RLOC 0x"+Number(data.rloc16||0).toString(16)+", kanał "+data.channel+") · Sąsiedzi: "+neighbors.length+" · Routery w sieci: "+routers.length;
+ const cx=320,cy=140,r=95;
+ const nodes=neighbors.map((n,i)=>{const a=(2*Math.PI*i)/Math.max(1,neighbors.length)-Math.PI/2;return {x:cx+Math.cos(a)*r,y:cy+Math.sin(a)*r,n};});
+ const lqiColor=q=>q>=3?"#55d47a":q===2?"#f0b85b":"#ff9d9d";
+ let out="";
+ nodes.forEach(pt=>{
+  const col=lqiColor(pt.n.lqi_in);
+  out+='<line x1="'+cx+'" y1="'+cy+'" x2="'+pt.x.toFixed(1)+'" y2="'+pt.y.toFixed(1)+'" stroke="'+col+'" stroke-width="'+(pt.n.is_child?1.6:2.6)+'"'+(pt.n.is_child?' stroke-dasharray="4 3"':'')+'/>';
+  const mx=((cx+pt.x)/2).toFixed(1),my=((cy+pt.y)/2-4).toFixed(1);
+  out+='<text x="'+mx+'" y="'+my+'" fill="currentColor" font-size="10" text-anchor="middle" opacity="0.85">'+pt.n.avg_rssi+' dBm</text>';
+ });
+ out+='<circle cx="'+cx+'" cy="'+cy+'" r="24" fill="#133b2c" stroke="#55d47a" stroke-width="2.5"/><text x="'+cx+'" y="'+(cy+4)+'" fill="#f4f7fb" font-size="11" font-weight="700" text-anchor="middle">BR</text>';
+ nodes.forEach(pt=>{
+  const fill=pt.n.is_child?"#1c2e3f":"#14362a",stroke=lqiColor(pt.n.lqi_in);
+  const label="0x"+Number(pt.n.rloc16||0).toString(16);
+  out+='<circle cx="'+pt.x.toFixed(1)+'" cy="'+pt.y.toFixed(1)+'" r="18" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
+  out+='<text x="'+pt.x.toFixed(1)+'" y="'+(pt.y+4).toFixed(1)+'" fill="currentColor" font-size="10" text-anchor="middle">'+label+'</text>';
+ });
+ svg.innerHTML=out;svg.hidden=false;
+ if(!neighbors.length){wrap.innerHTML='<p class="small">Brak bezpośrednich sąsiadów Thread w tabeli bramki.</p>';return;}
+ wrap.innerHTML='<table class="thread-map-table"><thead><tr><th>RLOC16</th><th>Adres Ext</th><th>Typ</th><th>Śr. RSSI</th><th>LQI</th><th>Wiek</th></tr></thead><tbody>'+
+  neighbors.map(n=>'<tr><td>0x'+Number(n.rloc16||0).toString(16)+'</td><td>'+String(n.ext_addr||"").slice(-8)+'</td><td>'+(n.is_child?(n.rx_on_idle?'Dziecko (sieć)':'Dziecko (bateria)'):'Router')+'</td><td>'+n.avg_rssi+' dBm</td><td>'+n.lqi_in+'/3</td><td>'+n.age_s+' s</td></tr>').join("")+
+  '</tbody></table>';
+}
+if($("thread-map-refresh"))$("thread-map-refresh").addEventListener("click",function(){
+ action(this,"thread-map-status",async epoch=>{
+  const data=await get("/api/thread/topology");
+  if(epoch===api.epoch())renderThreadMap(data);
+ });
+});
 setInterval(()=>{
  const current=api.activeTab?api.activeTab():tab;
  if(!document.hidden&&!active&&(current==="diagnostics"||current==="settings")&&api.authorized())refresh(current);

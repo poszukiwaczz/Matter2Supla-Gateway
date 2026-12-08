@@ -22,6 +22,7 @@
 #include <esp_netif.h>
 #include <openthread/link.h>
 #include <openthread/thread.h>
+#include <openthread/thread_ftd.h>
 #include <openthread/dataset.h>
 #include <openthread/dataset_updater.h>
 #include <nvs.h>
@@ -481,4 +482,89 @@ Radio r;portENTER_CRITICAL(&guard);r=radio;portEXIT_CRITICAL(&guard);const auto 
  }
  cJSON_AddStringToObject(j,"radio_note","Cumulative RF counters are separate from UART probe failures; no sensor polling is performed by this endpoint.");char *text=cJSON_PrintUnformatted(j);cJSON_Delete(j);if(!text){return ESP_ERR_NO_MEM;}
 httpd_resp_set_type(req,"application/json");httpd_resp_set_hdr(req,"Cache-Control","no-store");auto e=httpd_resp_sendstr(req,text);cJSON_free(text);return e;}
+
+esp_err_t thread_topology(httpd_req_t *req)
+{
+    auto *j = cJSON_CreateObject();
+    if (!j) return ESP_ERR_NO_MEM;
+    if (!m2s_openthread_is_ready()) {
+        cJSON_AddBoolToObject(j, "ok", false);
+        cJSON_AddStringToObject(j, "message", "Stos Thread nie jest gotowy.");
+    } else if (!esp_openthread_lock_acquire(pdMS_TO_TICKS(80))) {
+        cJSON_AddBoolToObject(j, "ok", false);
+        cJSON_AddStringToObject(j, "message", "Stos Thread jest chwilowo zajety.");
+    } else {
+        auto *ot = esp_openthread_get_instance();
+        cJSON_AddBoolToObject(j, "ok", true);
+        const auto role = otThreadGetDeviceRole(ot);
+        const char *role_name = role == OT_DEVICE_ROLE_LEADER ? "leader"
+                              : role == OT_DEVICE_ROLE_ROUTER ? "router"
+                              : role == OT_DEVICE_ROLE_CHILD  ? "child"
+                              : role == OT_DEVICE_ROLE_DETACHED ? "detached" : "disabled";
+        cJSON_AddStringToObject(j, "role", role_name);
+        cJSON_AddNumberToObject(j, "rloc16", otThreadGetRloc16(ot));
+        cJSON_AddNumberToObject(j, "channel", otLinkGetChannel(ot));
+        const auto *ext = otLinkGetExtendedAddress(ot);
+        char hex[17]{};
+        if (ext) {
+            snprintf(hex, sizeof(hex), "%02x%02x%02x%02x%02x%02x%02x%02x",
+                     ext->m8[0], ext->m8[1], ext->m8[2], ext->m8[3],
+                     ext->m8[4], ext->m8[5], ext->m8[6], ext->m8[7]);
+        }
+        cJSON_AddStringToObject(j, "ext_addr", hex);
+
+        auto *neighbors = cJSON_AddArrayToObject(j, "neighbors");
+        otNeighborInfoIterator n_iter = OT_NEIGHBOR_INFO_ITERATOR_INIT;
+        otNeighborInfo n_info{};
+        while (otThreadGetNextNeighborInfo(ot, &n_iter, &n_info) == OT_ERROR_NONE) {
+            auto *n = cJSON_CreateObject();
+            if (!n) break;
+            char nhex[17]{};
+            snprintf(nhex, sizeof(nhex), "%02x%02x%02x%02x%02x%02x%02x%02x",
+                     n_info.mExtAddress.m8[0], n_info.mExtAddress.m8[1], n_info.mExtAddress.m8[2], n_info.mExtAddress.m8[3],
+                     n_info.mExtAddress.m8[4], n_info.mExtAddress.m8[5], n_info.mExtAddress.m8[6], n_info.mExtAddress.m8[7]);
+            cJSON_AddStringToObject(n, "ext_addr", nhex);
+            cJSON_AddNumberToObject(n, "rloc16", n_info.mRloc16);
+            cJSON_AddBoolToObject(n, "is_child", n_info.mIsChild);
+            cJSON_AddBoolToObject(n, "rx_on_idle", n_info.mRxOnWhenIdle);
+            cJSON_AddNumberToObject(n, "avg_rssi", n_info.mAverageRssi);
+            cJSON_AddNumberToObject(n, "last_rssi", n_info.mLastRssi);
+            cJSON_AddNumberToObject(n, "lqi_in", n_info.mLinkQualityIn);
+            cJSON_AddNumberToObject(n, "age_s", n_info.mAge);
+            cJSON_AddItemToArray(neighbors, n);
+        }
+
+        auto *routers = cJSON_AddArrayToObject(j, "routers");
+        const uint8_t max_rid = otThreadGetMaxRouterId(ot);
+        for (uint16_t rid = 0; rid <= max_rid; ++rid) {
+            otRouterInfo r_info{};
+            if (otThreadGetRouterInfo(ot, rid, &r_info) == OT_ERROR_NONE && r_info.mAllocated) {
+                auto *r = cJSON_CreateObject();
+                if (!r) break;
+                char rhex[17]{};
+                snprintf(rhex, sizeof(rhex), "%02x%02x%02x%02x%02x%02x%02x%02x",
+                         r_info.mExtAddress.m8[0], r_info.mExtAddress.m8[1], r_info.mExtAddress.m8[2], r_info.mExtAddress.m8[3],
+                         r_info.mExtAddress.m8[4], r_info.mExtAddress.m8[5], r_info.mExtAddress.m8[6], r_info.mExtAddress.m8[7]);
+                cJSON_AddNumberToObject(r, "router_id", r_info.mRouterId);
+                cJSON_AddNumberToObject(r, "rloc16", r_info.mRloc16);
+                cJSON_AddStringToObject(r, "ext_addr", rhex);
+                cJSON_AddBoolToObject(r, "link_established", r_info.mLinkEstablished);
+                cJSON_AddNumberToObject(r, "lqi_in", r_info.mLinkQualityIn);
+                cJSON_AddNumberToObject(r, "lqi_out", r_info.mLinkQualityOut);
+                cJSON_AddNumberToObject(r, "path_cost", r_info.mPathCost);
+                cJSON_AddNumberToObject(r, "next_hop", r_info.mNextHop);
+                cJSON_AddItemToArray(routers, r);
+            }
+        }
+        esp_openthread_lock_release();
+    }
+    char *text = cJSON_PrintUnformatted(j);
+    cJSON_Delete(j);
+    if (!text) return ESP_ERR_NO_MEM;
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    auto err = httpd_resp_sendstr(req, text);
+    cJSON_free(text);
+    return err;
+}
 }

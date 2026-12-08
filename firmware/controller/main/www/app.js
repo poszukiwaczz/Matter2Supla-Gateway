@@ -821,6 +821,20 @@
       if(epoch===discoveryEpoch)pollOta(node,epoch,600);
     }).catch(function(e){finishOtaError(node,epoch,e);});
   });
+  if($("matter-replace-btn"))$("matter-replace-btn").addEventListener("click",function(){
+    if(discoveryNode===null)return;
+    var oldNode=Number($("matter-replace-old")?$("matter-replace-old").value:0);
+    if(!oldNode||oldNode===discoveryNode){$("matter-replace-msg").textContent="Wybierz inne (stare) urządzenie do zastąpienia.";return;}
+    if(!confirm("Przejąć kanały SUPLA z node "+oldNode+" na node "+discoveryNode+"? Bramka zapisze nową mapę i uruchomi się ponownie."))return;
+    $("matter-replace-msg").textContent="Podmieniam właściciela kanałów SUPLA…";
+    post("/api/device/replace",{old_node:oldNode,new_node:discoveryNode}).then(function(j){
+      $("matter-replace-msg").textContent=j.message||"Zapisano podmianę. Restart bramki…";
+      $("matter-replace-msg").className="msg ok";
+    }).catch(function(e){
+      $("matter-replace-msg").textContent=e.message||"Nie udało się podmienić kanałów.";
+      $("matter-replace-msg").className="msg err";
+    });
+  });
   if($("matter-ota-cancel"))$("matter-ota-cancel").addEventListener("click",function(){
     if(discoveryNode===null)return;
     var node=discoveryNode;
@@ -830,26 +844,79 @@
     $("matter-ota-status").textContent="Anulowano oczekiwanie na aktualizację.";
     post("/api/matter/ota",{node:node,action:"cancel"}).catch(function(){});
   });
-  var openDevices={};
+  var openDevices={}, deviceFilter="all";
+  function deviceInlinePills(d) {
+    var t = d.telemetry || {}, vals = t.values || [], pills = [];
+    if (t.reachable === true) pills.push('<span class="dev-pill ok">Online</span>');
+    else if (t.reachable === false) pills.push('<span class="dev-pill err">Offline</span>');
+    vals.forEach(function (v) {
+      if (!v.valid) return;
+      if (v.kind === "onoff") pills.push('<span class="dev-pill ' + (v.value ? 'ok' : '') + '">' + (v.value ? 'WŁ' : 'WYŁ') + '</span>');
+      else if (v.kind === "active_power") pills.push('<span class="dev-pill">' + (Number(v.value) / 1000).toFixed(1).replace(".", ",") + ' W</span>');
+      else if (v.kind === "temperature") pills.push('<span class="dev-pill">' + (Number(v.value) / 100).toFixed(1).replace(".", ",") + ' °C</span>');
+      else if (v.kind === "humidity") pills.push('<span class="dev-pill">' + Math.round(Number(v.value) / 100) + '%</span>');
+      else if (v.kind === "battery") pills.push('<span class="dev-pill">🔋 ' + Math.round(Number(v.value) / 2) + '%</span>');
+    });
+    if (t.rssi !== undefined && t.rssi !== null) pills.push('<span class="dev-pill">' + t.rssi + ' dBm</span>');
+    return pills.slice(0, 4).join("");
+  }
+  function updateDeviceSummaryAndChips() {
+    var sum = $("device-summary"), chips = $("device-filter-chips");
+    var total = deviceCache.length;
+    var online = deviceCache.filter(function (d) { return d.telemetry && d.telemetry.reachable === true; }).length;
+    var relays = deviceCache.filter(function (d) { return d.telemetry && (d.telemetry.values || []).some(function (v) { return v.kind === "onoff"; }); }).length;
+    var sensors = total - relays;
+    if (sum) {
+      sum.innerHTML =
+        '<div class="dev-mini"><div><small>Urządzenia</small><strong>' + total + '</strong></div></div>' +
+        '<div class="dev-mini"><div><small>Online</small><strong style="color:var(--accent)">' + online + ' / ' + total + '</strong></div></div>' +
+        '<div class="dev-mini"><div><small>Przekaźniki</small><strong>' + relays + '</strong></div></div>' +
+        '<div class="dev-mini"><div><small>Czujniki</small><strong>' + sensors + '</strong></div></div>';
+    }
+    if (chips) {
+      var defs = [["all","Wszystkie ("+total+")"],["online","Online ("+online+")"],["relay","Przekaźniki ("+relays+")"],["sensor","Czujniki ("+sensors+")"]];
+      chips.innerHTML = defs.map(function (c) {
+        return '<button class="dev-chip' + (deviceFilter === c[0] ? ' active' : '') + '" data-df="' + c[0] + '">' + c[1] + '</button>';
+      }).join("");
+      Array.prototype.forEach.call(chips.querySelectorAll(".dev-chip"), function (b) {
+        b.addEventListener("click", function () { deviceFilter = b.getAttribute("data-df"); renderDevices(); });
+      });
+    }
+  }
+  function populateReplaceSelect(currentNode) {
+    var sel = $("matter-replace-old");
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Wybierz stare urządzenie…</option>' +
+      deviceCache.filter(function (d) { return d.node !== Number(currentNode); }).map(function (d) {
+        return '<option value="' + d.node + '">' + esc(d.name || "Urządzenie") + ' (node ' + d.node + ')</option>';
+      }).join("");
+  }
   function renderDevices() {
     stashMatterCapabilities();
     Array.prototype.forEach.call(document.querySelectorAll("details.device"),function(el){openDevices[el.getAttribute("data-node")]=el.open;});
       $("devices-msg").textContent = "";
+      updateDeviceSummaryAndChips();
       var query = $("device-search").value.toLocaleLowerCase("pl").trim();
-      var list = deviceCache.filter(function (d) { return (String(d.name || "") + " " + d.node).toLocaleLowerCase("pl").indexOf(query) >= 0; });
+      var list = deviceCache.filter(function (d) {
+        if (deviceFilter === "online" && !(d.telemetry && d.telemetry.reachable === true)) return false;
+        if (deviceFilter === "relay" && !(d.telemetry && (d.telemetry.values || []).some(function (v) { return v.kind === "onoff"; }))) return false;
+        if (deviceFilter === "sensor" && (d.telemetry && (d.telemetry.values || []).some(function (v) { return v.kind === "onoff"; }))) return false;
+        return (String(d.name || "") + " " + d.node).toLocaleLowerCase("pl").indexOf(query) >= 0;
+      });
       list.sort(function (a,b) { return $("device-sort").value === "name" ? String(a.name).localeCompare(String(b.name),"pl") : a.node-b.node; });
       if (!list.length) {
-        $("devices").innerHTML = '<div class="empty">' + (query ? 'Brak urządzeń pasujących do wyszukiwania.' : 'Jeszcze tu pusto. Dodaj pierwsze urządzenie Matter.') + '</div>';
+        $("devices").innerHTML = '<div class="empty">' + (query || deviceFilter !== "all" ? 'Brak urządzeń pasujących do filtra.' : 'Jeszcze tu pusto. Dodaj pierwsze urządzenie Matter.') + '</div>';
         return;
       }
       $("devices").innerHTML = list.map(function (d) {
         return '<details class="device" data-node="' + d.node + '"'+(openDevices[d.node]?' open':'')+'>' +
-          '<summary class="head"><span>' + esc(d.name || "Urządzenie") + '</span><span class="node-tag">node ' + d.node + ' · rozwiń</span></summary>' +
+          '<summary class="head"><span>' + esc(d.name || "Urządzenie") + '</span><span class="dev-head-meta">' + deviceInlinePills(d) + '<span class="node-tag">node ' + d.node + '</span></span></summary>' +
           '<div class="meta">' + (d.vid ? "Vendor 0x" + d.vid.toString(16) + " / Product 0x" + (d.pid || 0).toString(16) : "Producent: brak danych") + '</div>' +
           '<div class="device-live" data-live-node="' + d.node + '">' + liveMarkup(d.telemetry,d.node) + '</div>' +
           '<div class="actions">' +
             '<input class="dev-name" type="text" maxlength="39" aria-label="Nazwa urządzenia node ' + d.node + '" value="' + esc(d.name || "") + '">' +
             '<button class="btn small-btn save-dev">Zapisz</button>' +
+            '<button class="btn small-btn identify-dev" title="Mignij diodą (Identify 10 s)">Lokalizuj</button>' +
             '<button class="btn small-btn scan-dev">Sprawdź klastry</button>' +
             '<button class="btn small-btn ota-dev">Firmware OTA</button>' +
             '<button class="btn small-btn danger del-dev">Usuń z bramki</button>' +
@@ -867,11 +934,17 @@
           post("/api/device/rename", { node: Number(node), name: el.querySelector(".dev-name").value })
             .then(function (j) { if (j.ok) { loadDevices(); toast("Zapisano nazwę urządzenia."); } else toast(j.message || "Nie zapisano nazwy."); }).catch(function () { toast("Brak odpowiedzi bramki."); });
         });
+        if (el.querySelector(".identify-dev")) el.querySelector(".identify-dev").addEventListener("click", function () {
+          post("/api/device/identify", { node: Number(node), seconds: 10 })
+            .then(function (j) { toast(j.message || "Wysłano Identify."); })
+            .catch(function (e) { toast(e.message || "Nie udało się wysłać Identify."); });
+        });
         el.querySelector(".ota-dev").addEventListener("click", function () {
           var epoch = ++discoveryEpoch;
           clearProposal();
           discoveryOwner = node;
           discoveryNode = Number(node);
+          populateReplaceSelect(node);
           var device = deviceCache.find(function (d) { return d.node === Number(node); });
           $("matter-capabilities-heading").textContent = "Firmware OTA · " + (device && device.name ? device.name : "node " + node);
           $("matter-capabilities").open = true;
@@ -882,6 +955,7 @@
           if ($("matter-ota-check") && $("matter-ota-check").scrollIntoView) $("matter-ota-check").scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
         el.querySelector(".scan-dev").addEventListener("click", function () {
+          populateReplaceSelect(node);
           var epoch = ++discoveryEpoch;
           clearProposal();
           discoveryOwner=node;

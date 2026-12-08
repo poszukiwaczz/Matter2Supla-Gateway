@@ -1248,3 +1248,60 @@ extern "C" esp_err_t supla_bridge_mqtt_command(uint64_t node,uint16_t ep,bool on
 extern "C" uint32_t supla_bridge_stale_seconds(uint64_t node,bool relay){const auto *model=s_runtime_map.load();return model?mapping::stale_after(*model,node,relay):(relay?180:900);}
 
 extern "C" cJSON *supla_bridge_cloud_map(){const auto *model=s_runtime_map.load();if(!model)return nullptr;supla_cfg_t cfg{};if(supla_config_copy(&cfg)!=ESP_OK)return nullptr;auto *j=cJSON_CreateObject();if(!j)return nullptr;char guid[33];supla_config_bytes_to_hex(cfg.guid,guid);cJSON_AddStringToObject(j,"guid",guid);auto *channels=cJSON_AddArrayToObject(j,"channels");for(size_t i=0;i<model->count;++i){auto *c=cJSON_CreateObject();if(!c){cJSON_Delete(j);return nullptr;}cJSON_AddItemToArray(channels,c);cJSON_AddNumberToObject(c,"number",i);cJSON_AddNumberToObject(c,"subdevice_id",gateway::subdevice_id(*model,model->channels[i].node));cJSON_AddBoolToObject(c,"retired",model->channels[i].retired);}return j;}
+
+extern "C" esp_err_t supla_bridge_replace_node(uint64_t old_node, uint64_t new_node, int *replaced_channels)
+{
+  if (replaced_channels) *replaced_channels = 0;
+  if (!old_node || !new_node || old_node == new_node) return ESP_ERR_INVALID_ARG;
+  if (!quick_add_device_exists(new_node)) return ESP_ERR_NOT_FOUND;
+
+  supla_cfg_t cfg{};
+  if (supla_config_copy(&cfg) != ESP_OK) return ESP_ERR_INVALID_STATE;
+
+  m2s::mapping::MapLock lock;
+  mapping::NvsBackend backend;
+  auto model = std::unique_ptr<mapping::Model>(new (std::nothrow) mapping::Model);
+  auto buf = std::unique_ptr<uint8_t[]>(new (std::nothrow) uint8_t[mapping::kEncodedMax]);
+  if (!model || !buf) return ESP_ERR_NO_MEM;
+
+  size_t len = 0;
+  auto merr = backend.read(mapping::Key::Active, buf.get(), mapping::kEncodedMax, len);
+  if (merr == mapping::Error::Ok) {
+    merr = mapping::decode(buf.get(), len, cfg.guid, *model);
+    if (merr != mapping::Error::Ok) return ESP_ERR_INVALID_STATE;
+  } else if (merr == mapping::Error::NotFound) {
+    merr = backend.read(mapping::Key::Legacy, buf.get(), mapping::kLegacySize, len);
+    if (merr != mapping::Error::Ok) return ESP_ERR_NOT_FOUND;
+    merr = mapping::decode_legacy(buf.get(), len, *model);
+    if (merr != mapping::Error::Ok) return ESP_ERR_INVALID_STATE;
+  } else {
+    return ESP_ERR_INVALID_STATE;
+  }
+
+  int count = 0;
+  for (size_t i = 0; i < model->count; ++i) {
+    if (model->channels[i].node == old_node && !model->channels[i].retired) {
+      model->channels[i].node = new_node;
+      ++count;
+    }
+  }
+  for (size_t i = 0; i < model->policy_count; ++i) {
+    if (model->policies[i].node == old_node) {
+      model->policies[i].node = new_node;
+    }
+  }
+  if (count == 0) return ESP_ERR_NOT_FOUND;
+
+  model->revision++;
+  if (mapping::validate(*model) != mapping::Error::Ok) return ESP_ERR_INVALID_STATE;
+  size_t written = 0;
+  if (mapping::encode(*model, cfg.guid, buf.get(), mapping::kEncodedMax, written) != mapping::Error::Ok)
+    return ESP_ERR_INVALID_STATE;
+  const auto bkey = mapping::backup_key(model->revision);
+  if (backend.write(bkey, buf.get(), written) != mapping::Error::Ok) return ESP_FAIL;
+  if (backend.write(mapping::Key::Active, buf.get(), written) != mapping::Error::Ok) return ESP_FAIL;
+  if (replaced_channels) *replaced_channels = count;
+  ESP_LOGI(TAG, "Replaced SUPLA channel owner node %llu -> %llu (%d channels)",
+           (unsigned long long)old_node, (unsigned long long)new_node, count);
+  return ESP_OK;
+}

@@ -51,6 +51,7 @@ int supla_bridge_status_code(void);
 /* Ostatni komunikat statusu (moze byc pusty). */
 void supla_bridge_status_message_copy(char *out,size_t size);
 esp_err_t supla_bridge_max_reserved_node(uint64_t *maximum);
+esp_err_t supla_bridge_replace_node(uint64_t old_node, uint64_t new_node, int *replaced_channels);
 
 #ifdef __cplusplus
 }
