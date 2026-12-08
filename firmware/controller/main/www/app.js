@@ -843,6 +843,7 @@
             '<input class="dev-name" type="text" maxlength="39" aria-label="Nazwa urządzenia node ' + d.node + '" value="' + esc(d.name || "") + '">' +
             '<button class="btn small-btn save-dev">Zapisz</button>' +
             '<button class="btn small-btn scan-dev">Sprawdź klastry</button>' +
+            '<button class="btn small-btn ota-dev">Firmware OTA</button>' +
             '<button class="btn small-btn danger del-dev">Usuń z bramki</button>' +
           '</div></details>';
       }).join("");
@@ -857,6 +858,20 @@
           if (!el.querySelector(".dev-name").value.trim()) { toast("Nazwa urządzenia nie może być pusta."); return; }
           post("/api/device/rename", { node: Number(node), name: el.querySelector(".dev-name").value })
             .then(function (j) { if (j.ok) { loadDevices(); toast("Zapisano nazwę urządzenia."); } else toast(j.message || "Nie zapisano nazwy."); }).catch(function () { toast("Brak odpowiedzi bramki."); });
+        });
+        el.querySelector(".ota-dev").addEventListener("click", function () {
+          var epoch = ++discoveryEpoch;
+          clearProposal();
+          discoveryOwner = node;
+          discoveryNode = Number(node);
+          var device = deviceCache.find(function (d) { return d.node === Number(node); });
+          $("matter-capabilities-heading").textContent = "Firmware OTA · " + (device && device.name ? device.name : "node " + node);
+          $("matter-capabilities").open = true;
+          placeMatterCapabilities(el, node);
+          setOtaOperation(null);
+          $("matter-ota-status").textContent = "Odczytuję stan aktualizacji…";
+          pollOta(Number(node), epoch, 0);
+          if ($("matter-ota-check") && $("matter-ota-check").scrollIntoView) $("matter-ota-check").scrollIntoView({ behavior: "smooth", block: "nearest" });
         });
         el.querySelector(".scan-dev").addEventListener("click", function () {
           var epoch = ++discoveryEpoch;

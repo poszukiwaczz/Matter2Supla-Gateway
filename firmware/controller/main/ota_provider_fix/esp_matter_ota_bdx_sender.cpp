@@ -124,10 +124,18 @@ void OtaBdxSender::HandleTransferSessionOutput(TransferSession::OutputEvent &eve
             if (node) matter_ota::on_bdx_error(node, "Nie udalo sie zaakceptowac sesji BDX");
             return;
         }
+        ESP_LOGI(TAG, "BDX InitReceived: block=%u offset=%llu len=%llu url=%s",
+                 (unsigned)acceptData.MaxBlockSize,
+                 (unsigned long long)acceptData.StartOffset,
+                 (unsigned long long)acceptData.Length,
+                 mOtaImageUrl);
         esp_http_client_config_t config = {
             .url = mOtaImageUrl,
+            .timeout_ms = 15000,
             .event_handler = NULL,
             .transport_type = HTTP_TRANSPORT_OVER_SSL,
+            .buffer_size = 4096,
+            .buffer_size_tx = 2048,
             .skip_cert_common_name_check = false,
             .crt_bundle_attach = esp_crt_bundle_attach,
             .keep_alive_enable = true,
@@ -191,14 +199,20 @@ void OtaBdxSender::HandleTransferSessionOutput(TransferSession::OutputEvent &eve
         break;
     }
     case TransferSession::OutputEventType::kStatusReceived: {
-        ESP_LOGE(TAG, "Got StatusReport %x", static_cast<uint16_t>(event.statusData.statusCode));
-        if (node) matter_ota::on_bdx_error(node, "Urzadzenie przerwalo transfer BDX");
+        const unsigned sc = static_cast<unsigned>(event.statusData.statusCode);
+        ESP_LOGE(TAG, "Got StatusReport 0x%04x", sc);
+        char msg[80];
+        snprintf(msg, sizeof(msg), "Urzadzenie przerwalo transfer BDX (0x%04x)", sc);
+        if (node) matter_ota::on_bdx_error(node, msg);
         Reset();
         break;
     }
     case TransferSession::OutputEventType::kInternalError: {
-        ESP_LOGE(TAG, "InternalError");
-        if (node) matter_ota::on_bdx_error(node, "Blad wewnetrzny sesji BDX");
+        const unsigned sc = static_cast<unsigned>(event.statusData.statusCode);
+        ESP_LOGE(TAG, "InternalError (status=0x%04x)", sc);
+        char msg[80];
+        snprintf(msg, sizeof(msg), "Blad wewnetrzny sesji BDX (0x%04x)", sc);
+        if (node) matter_ota::on_bdx_error(node, msg);
         Reset();
         break;
     }
