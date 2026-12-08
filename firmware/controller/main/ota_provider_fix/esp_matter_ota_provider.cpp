@@ -101,6 +101,8 @@ void EspOtaProvider::SendQueryImageResponse(OTAQueryStatus status)
         if ((!requestor->mOtaAllowed) && (!requestor->mOtaAllowedOnce)) {
             if (status == OTAQueryStatus::kUpdateAvailable) {
                 requestor->mHasNewVersion = true;
+                matter_ota::on_candidate_available(mPeerNodeId.GetNodeId(), requestor->mSoftwareVersion,
+                                                   requestor->mSoftwareVersionString, requestor->mOtaImageSize);
             }
             status = OTAQueryStatus::kNotAvailable;
         }
@@ -230,6 +232,7 @@ void EspOtaProvider::HandleQueryImage(CommandHandler *commandObj, const Concrete
     // Use a command handle to hold the CommandHandler so that it will not be released.
     mSubjectDescriptor = commandObj->GetSubjectDescriptor();
     mPeerNodeId = commandObj->GetExchangeContext()->GetSessionHandle()->GetPeer();
+    matter_ota::observed(mPeerNodeId.GetNodeId(), software_version, nullptr);
     mAsyncCommandHandle = chip::app::CommandHandler::Handle(commandObj);
     mPath = commandPath;
     if (fetch_ota_candidate(vendor_id, product_id, software_version, FetchImageDoneCallback, this) != ESP_OK) {

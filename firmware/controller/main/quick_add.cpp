@@ -1128,7 +1128,7 @@ esp_err_t api_ota_get(httpd_req_t *req)
     char *end=nullptr;unsigned long long node=strtoull(text,&end,10);
     if(!*text || *end || !node || node>UINT32_MAX || !quick_add_device_exists(node))
         return send_json(req,"404 Not Found","{\"ok\":false}");
-    esp_matter::lock::ScopedChipStackLock lock(portMAX_DELAY);
+    // Read OTA snapshot without ScopedChipStackLock so live BDX progress polling stays responsive.
     std::unique_ptr<cJSON,decltype(&cJSON_Delete)> result(matter_ota::snapshot(node),cJSON_Delete);
     char *body=result?cJSON_PrintUnformatted(result.get()):nullptr;
     const auto error=send_json(req,body?"200 OK":"500 Internal Server Error",body?body:"{\"ok\":false}");

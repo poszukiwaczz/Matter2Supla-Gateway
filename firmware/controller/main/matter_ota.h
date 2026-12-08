@@ -7,6 +7,7 @@ void init();
 void forget(uint64_t node);
 bool candidate_allowed(uint64_t node,uint32_t version);
 void observed(uint64_t node,uint32_t version,const char *text);
+void on_candidate_available(uint64_t node,uint32_t version,const char *text,uint64_t image_bytes);
 esp_err_t check(uint64_t node);
 esp_err_t install(uint64_t node,uint32_t version);
 esp_err_t cancel(uint64_t node);
