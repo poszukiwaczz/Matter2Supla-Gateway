@@ -46,6 +46,7 @@
 
 #include <esp_matter.h>
 #include <esp_matter_controller_pairing_command.h>
+#include <esp_matter_controller_cluster_command.h>
 #include <esp_matter_controller_client.h>
 #include "matter_discovery.h"
 #include "channel_proposal.h"
@@ -1202,6 +1203,62 @@ esp_err_t api_device_remove_post(httpd_req_t *req)
     return send_json(req, "200 OK", "{\"ok\":true,\"message\":\"Usuwam urzadzenie...\"}");
 }
 
+esp_err_t api_device_identify_post(httpd_req_t *req)
+{
+    char body[256];
+    if (read_body_json(req, body, sizeof(body)) < 0)
+        return send_json(req, "400 Bad Request", "{\"ok\":false,\"message\":\"Brak danych.\"}");
+    cJSON *root = cJSON_Parse(body);
+    const uint64_t node = (uint64_t)json_number(root, "node");
+    const double sec_raw = json_number(root, "seconds");
+    const double ep_raw = json_number(root, "endpoint");
+    if (root) cJSON_Delete(root);
+    if (!node || !devices_contains(node))
+        return send_json(req, "404 Not Found", "{\"ok\":false,\"message\":\"Nie ma takiego urzadzenia.\"}");
+    if (pairing_busy())
+        return send_json(req, "409 Conflict", "{\"ok\":false,\"message\":\"Trwa operacja Matter.\"}");
+    uint16_t seconds = (std::isfinite(sec_raw) && sec_raw >= 1 && sec_raw <= 60) ? (uint16_t)sec_raw : 10;
+    uint16_t ep = (std::isfinite(ep_raw) && ep_raw >= 1 && ep_raw < 65535) ? (uint16_t)ep_raw : 1;
+    char payload[32];
+    snprintf(payload, sizeof(payload), "{\"0:U16\":%u}", (unsigned)seconds);
+    esp_err_t err = ESP_FAIL;
+    {
+        esp_matter::lock::ScopedChipStackLock lock(portMAX_DELAY);
+        err = esp_matter::controller::send_invoke_cluster_command(node, ep, 0x0003, 0x00, payload);
+    }
+    if (err != ESP_OK)
+        return send_json(req, "502 Bad Gateway", "{\"ok\":false,\"message\":\"Nie udalo sie wyslac Identify.\"}");
+    return send_json(req, "200 OK", "{\"ok\":true,\"message\":\"Wyslano Identify (urzadzenie powinno mignac).\"}");
+}
+
+esp_err_t api_device_replace_post(httpd_req_t *req)
+{
+    char body[256];
+    if (read_body_json(req, body, sizeof(body)) < 0)
+        return send_json(req, "400 Bad Request", "{\"ok\":false,\"message\":\"Brak danych.\"}");
+    cJSON *root = cJSON_Parse(body);
+    const uint64_t old_node = (uint64_t)json_number(root, "old_node");
+    const uint64_t new_node = (uint64_t)json_number(root, "new_node");
+    if (root) cJSON_Delete(root);
+    if (!old_node || !new_node || old_node == new_node)
+        return send_json(req, "400 Bad Request", "{\"ok\":false,\"message\":\"Wybierz dwa rozne urzadzenia.\"}");
+    if (pairing_busy())
+        return send_json(req, "409 Conflict", "{\"ok\":false,\"message\":\"Trwa operacja Matter.\"}");
+    if (!devices_contains(new_node))
+        return send_json(req, "404 Not Found", "{\"ok\":false,\"message\":\"Nowe urzadzenie nie istnieje.\"}");
+    int count = 0;
+    const esp_err_t err = supla_bridge_replace_node(old_node, new_node, &count);
+    if (err == ESP_ERR_NOT_FOUND)
+        return send_json(req, "409 Conflict", "{\"ok\":false,\"message\":\"Stare urzadzenie nie ma aktywnych kanalow SUPLA do przejecia.\"}");
+    if (err != ESP_OK)
+        return send_json(req, "500 Internal Server Error", "{\"ok\":false,\"message\":\"Nie udalo sie podmienic mapy kanalow SUPLA.\"}");
+    char msg[160];
+    snprintf(msg, sizeof(msg), "{\"ok\":true,\"replaced_channels\":%d,\"message\":\"Przejeto %d kanal(y) SUPLA (node %llu -> %llu). Restart bramki...\"}",
+             count, count, (unsigned long long)old_node, (unsigned long long)new_node);
+    gateway::restart_later();
+    return send_json(req, "200 OK", msg);
+}
+
 // ---------------------------------------------------------------------------
 // /api/wifi/* - konfiguracja Wi-Fi z panelu
 // ---------------------------------------------------------------------------
@@ -1535,7 +1592,7 @@ void start_http_server()
     tls.user_cb=https_error_detail;
     tls.httpd.max_req_hdr_len=2048;
     tls.httpd.stack_size=12288;
-    tls.httpd.max_uri_handlers=48;
+    tls.httpd.max_uri_handlers=56;
     tls.httpd.lru_purge_enable=true;
     tls.httpd.recv_wait_timeout=2;
     tls.httpd.send_wait_timeout=5;
@@ -1588,8 +1645,11 @@ void start_http_server()
         {"/api/matter/channels/prepare", HTTP_POST, api_channels_prepare_post},
         {"/api/matter/channels/commit", HTTP_POST, api_channels_commit_post},
         {"/api/device/control", HTTP_POST, gateway::relay_control},
+        {"/api/device/identify", HTTP_POST, api_device_identify_post},
+        {"/api/device/replace", HTTP_POST, api_device_replace_post},
         {"/api/device/rename", HTTP_POST, api_device_rename_post},
         {"/api/device/remove", HTTP_POST, api_device_remove_post},
+        {"/api/thread/topology", HTTP_GET, gateway::thread_topology},
         {"/api/wifi/scan", HTTP_GET, api_wifi_scan_get},
         {"/api/wifi/connect", HTTP_POST, api_wifi_connect_post},
         {"/api/wifi/forget", HTTP_POST, api_wifi_forget_post},
