@@ -243,6 +243,20 @@ details.device>summary{cursor:pointer;list-style:none;padding:12px 0}details.dev
 .dev-subtab.active{background:var(--soft);color:var(--accent);border-color:#55d47a44}
 .dev-rename-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .dev-rename-bar input{flex:1;min-width:180px;margin:0}
+.dev-body .live-values,.dev-body .live-values.electrical{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+.dev-body .live-value{padding:10px 13px;border-radius:10px;background:var(--surface)}
+.dev-body .live-value strong{font-size:18px;line-height:1.25;margin:3px 0 0}
+.dev-body .live-value small{font-size:11px;line-height:1.35}
+.dev-body .live-state{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 14px}
+.dev-body .relay-state>strong{font-size:18px;margin:2px 0 0}
+.dev-body .relay-controls{min-width:160px}
+.dev-body .relay-buttons .relay-button{min-height:34px;padding:6px 10px;font-size:12.5px}
+.dev-body .live-value .relay-feedback{margin-top:2px;min-block-size:1.2em}
+.dev-body .live-details{font-size:11.5px;gap:4px 14px;margin-top:4px}
+.live-diag-more{margin-top:8px;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:7px 11px;font-size:11.5px;color:var(--muted)}
+.live-diag-more>summary{cursor:pointer;font-weight:600;color:var(--muted)}
+.live-diag-more[open]>summary{margin-bottom:6px;color:var(--ink)}
+.live-diag-list{display:flex;flex-direction:column;gap:4px;line-height:1.45}
 .dev-danger-zone{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .matter-replace-box{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
 .thread-map-svg{width:100%;height:auto;max-height:290px;display:block;background:var(--field);border:1px solid var(--line);border-radius:11px;margin:12px 0}

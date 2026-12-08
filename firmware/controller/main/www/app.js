@@ -155,7 +155,7 @@
     if (activeTab()==="devices") {
       if (relayRequestsInFlight || telemetryPending) return;
       if (refreshDeviceList || Object.keys(relayPending).length || Date.now()<nextDevicesStatusAt) {
-        if(refreshDeviceList || Object.keys(relayPending).length || document.querySelector("details.device[open]"))loadDeviceTelemetry();
+        loadDeviceTelemetry();
         return;
       }
       nextDevicesStatusAt=Date.now()+6000;
@@ -474,8 +474,9 @@
     return (negative?"−":"")+whole.replace(/\B(?=(\d{3})+(?!\d))/g,"\u00a0")+(fraction?","+fraction:"")+" kWh";
   }
 
-  var relayPending={}, relayRequestsInFlight=0, nextDevicesStatusAt=0;
+  var relayPending={}, relayRequestsInFlight=0, nextDevicesStatusAt=0, openDiagDetails={};
   function paintDeviceTelemetry(){
+    Array.prototype.forEach.call(document.querySelectorAll('.live-diag-more'),function(det){var n=det.getAttribute('data-diag-node');if(n)openDiagDetails[n]=det.open;});
     Array.prototype.forEach.call(document.querySelectorAll('.device-live'),function(el){var node=Number(el.getAttribute('data-live-node')),d=deviceCache.find(function(x){return x.node===node});el.innerHTML=d?liveMarkup(d.telemetry,node):'<p class="small muted">Urządzenie usunięto. Odśwież listę.</p>';});
     updateDeviceSummaryAndChips();
     Array.prototype.forEach.call(document.querySelectorAll('.dev-card'),function(card){
@@ -568,6 +569,7 @@
     var electrical=values.some(function(v){return ["onoff","voltage","current","active_power","imported_energy","exported_energy"].indexOf(v.kind)>=0});
     if(!electrical && values.length && !values.some(function(v){return v.kind==="battery"}))values.push({kind:"battery",valid:false});
     values.sort(function(a,b){return order.indexOf(a.kind)-order.indexOf(b.kind) || Number(a.endpoint||0)-Number(b.endpoint||0)});
+    var diagLines=[];
     var html='<div class="live-values'+(electrical?' electrical':'')+'">'+values.map(function(v){
       var value="—",energy=v.kind==="imported_energy" || v.kind==="exported_energy";
       if(v.valid && typeof v.value==="number" && isFinite(v.value)) {
@@ -575,9 +577,9 @@
         else value=(energy?energyText(v.raw):null) || v.value.toLocaleString("pl-PL",{maximumFractionDigits:energy?6:3})+" "+units[v.kind];
       }
       var endpoint = v.endpoint!==undefined?' · EP '+esc(v.endpoint):'';
-      var detail = '<small>Odebrano: '+esc(ageLabel(v.received_age_s))+'<br>Zmiana: '+esc(ageLabel(v.changed_age_s))+
-        (v.supla_channel!==undefined?'<br>Kanał SUPLA '+esc(v.supla_channel)+': obsłużono '+esc(ageLabel(v.applied_age_s)):'')+'</small>';
-      if (v.kind!=='onoff') return '<div class="live-value"><small>'+titles[v.kind]+endpoint+'</small><strong>'+esc(value)+'</strong>'+detail+'</div>';
+      diagLines.push('<div><strong>'+titles[v.kind]+endpoint+':</strong> odebrano '+esc(ageLabel(v.received_age_s))+' · zmiana '+esc(ageLabel(v.changed_age_s))+
+        (v.supla_channel!==undefined?' · kanał SUPLA #'+esc(v.supla_channel)+' (obsłużono '+esc(ageLabel(v.applied_age_s))+')':'')+'</div>');
+      if (v.kind!=='onoff') return '<div class="live-value"><small>'+titles[v.kind]+endpoint+'</small><strong>'+esc(value)+'</strong>'+(v.supla_channel!==undefined?'<small>SUPLA #'+esc(v.supla_channel)+'</small>':'')+'</div>';
 
       var known = v.valid && (v.value===0 || v.value===1);
       var pending = relayPending[node+':'+v.endpoint];
@@ -588,12 +590,9 @@
           var selected=known&&v.value===(on?1:0);
           return '<button type="button" class="btn relay-button'+(selected?' relay-selected':'')+'" data-relay-ep="'+v.endpoint+'" data-relay-on="'+(on?'1':'0')+'" aria-pressed="'+selected+'"'+(!known||pending||selected?' disabled':'')+'>'+(on?'Włącz':'Wyłącz')+'</button>';
         }).join('');
-        controls = '<div class="relay-controls" role="group" aria-label="Sterowanie gniazdkiem EP '+v.endpoint+'"><div class="relay-buttons">'+buttons+'</div><small class="relay-feedback">'+(pending?(pending.phase==="sending"?'Wysyłam polecenie…':pending.phase==="uncertain"?'Sprawdzam stan…':'Czekam na potwierdzenie'):known?'Stan z ostatniego odczytu':'Brak potwierdzonego stanu')+'</small></div>';
+        controls = '<div class="relay-controls" role="group" aria-label="Sterowanie gniazdkiem EP '+v.endpoint+'"><div class="relay-buttons">'+buttons+'</div><small class="relay-feedback">'+(pending?(pending.phase==="sending"?'Wysyłam polecenie…':pending.phase==="uncertain"?'Sprawdzam stan…':'Czekam na potwierdzenie'):known?'':'Brak potwierdzonego stanu')+'</small></div>';
       }
-      var relayDetails = '<small class="relay-details"><span>Odebrano: '+esc(ageLabel(v.received_age_s))+'</span>'+
-        '<span>Zmiana: '+esc(ageLabel(v.changed_age_s))+'</span>'+
-        (v.supla_channel!==undefined?'<span>SUPLA '+esc(v.supla_channel)+': obsłużono '+esc(ageLabel(v.applied_age_s))+'</span>':'')+'</small>';
-      return '<div class="live-value live-state"><div class="relay-state"><small>'+titles[v.kind]+endpoint+'</small><strong>'+esc(value)+'</strong></div>'+controls+relayDetails+'</div>';
+      return '<div class="live-value live-state"><div class="relay-state"><small>'+titles[v.kind]+endpoint+(v.supla_channel!==undefined?' · SUPLA #'+esc(v.supla_channel):'')+'</small><strong>'+esc(value)+'</strong></div>'+controls+'</div>';
     }).join("")+'</div>';
     if(!values.length)html='<p class="small muted">Oczekiwanie na pierwszy odczyt urządzenia.</p>';
     var signal=t.thread||{};
@@ -614,6 +613,7 @@
     html+='<div class="live-details"><span>Subskrypcja: '+(t.subscription_active?"aktywna":"oczekiwanie / odczyty awaryjne")+'</span><span>Raport Matter: '+esc(ageLabel(t.last_report_age_s))+'</span>'+
       (roles[signal.role]?'<span>Rola: '+esc(roles[signal.role])+'</span>':'')+'<span>'+esc(rf)+'</span></div>';
     if(link && typeof signal.quality==="number")html+='<div class="live-signal" aria-label="Jakość wskazanego łącza Thread"><span style="width:'+Math.max(0,Math.min(100,signal.quality/3*100))+'%"></span></div>';
+    if(diagLines.length)html+='<details class="live-diag-more" data-diag-node="'+esc(node)+'"'+(openDiagDetails[String(node)]?' open':'')+'><summary>Szczegóły odczytów i kanałów SUPLA</summary><div class="live-diag-list">'+diagLines.join('')+'</div></details>';
     if(t.truncated)html+='<p class="small err">Część diagnostyki nie mieści się w buforze.</p>';
     return html;
   }
@@ -623,18 +623,13 @@
     var epoch=authEpoch, renderList=refreshDeviceList;
     telemetryPending=true;
     refreshDeviceList=false;
-    request(renderList?"/api/devices/list":"/api/devices",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
+    request("/api/devices",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
       if(!authorized || epoch!==authEpoch)return;
       var devices=j.devices||[];
+      deviceCache=devices;
       if(renderList){
-        for(var d of devices){
-          var old=deviceCache.find(function(item){return item.node===d.node;});
-          if(old)d.telemetry=old.telemetry;
-        }
-        deviceCache=devices;
         renderDevices();
       } else {
-        deviceCache=devices;
         confirmRelayReports();
         paintDeviceTelemetry();
       }
