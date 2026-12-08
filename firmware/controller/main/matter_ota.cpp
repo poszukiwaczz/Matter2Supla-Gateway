@@ -15,7 +15,7 @@
 namespace matter_ota {
 namespace {
 using esp_matter::ota_provider::EspOtaProvider;
-enum class Phase : uint8_t { Idle=0, Downloading, Transferring, Downloaded, Applying, Applied, Failed };
+enum class Phase : uint8_t { Idle=0, UpToDate, Downloading, Transferring, Downloaded, Applying, Applied, Failed };
 struct State {
     uint64_t node=0;
     uint32_t current=0,approved=0;
@@ -103,9 +103,14 @@ void observed(uint64_t node,uint32_t version,const char *text) {
 void on_candidate_available(uint64_t node,uint32_t version,const char *text,uint64_t image_bytes) {
     OtaLock lock;
     auto *s=state_locked(node);if(!s)return;
-    s->has_candidate=true;s->avail_version=version;s->avail_bytes=image_bytes;
+    s->has_candidate=true;s->avail_version=version;s->avail_bytes=image_bytes;s->phase=Phase::Idle;
     if(text)snprintf(s->avail_text,sizeof(s->avail_text),"%s",text);
     else s->avail_text[0]=0;
+}
+void on_up_to_date(uint64_t node) {
+    OtaLock lock;
+    auto *s=state_locked(node);if(!s)return;
+    s->phase=Phase::UpToDate;s->has_candidate=false;s->authorized=false;
 }
 void on_bdx_init(uint64_t node) {
     OtaLock lock;
@@ -219,6 +224,7 @@ cJSON *snapshot(uint64_t node) {
     else if(found && snap.phase==Phase::Applying) status="applying";
     else if(found && snap.phase==Phase::Applied) status="applied";
     else if(found && snap.phase==Phase::Failed) status="failed";
+    else if(found && snap.phase==Phase::UpToDate) status="up_to_date";
     else if(allowed) status="authorized";
     else if(available) status="available";
     else if(!found || !snap.checked) status="idle";

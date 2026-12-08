@@ -754,13 +754,21 @@
     if(cancelBtn)cancelBtn.hidden=operation===null;
     if(operation===null){var prog=$("matter-ota-progress");if(prog)prog.hidden=true;}
   }
+  function formatMatterVersion(ver, str) {
+    if (str) return str;
+    if (typeof ver !== "number" || !Number.isFinite(ver)) return String(ver);
+    var v = ver >>> 0;
+    var maj = (v >>> 24) & 255, min = (v >>> 16) & 255, pat = v & 65535;
+    if (maj >= 1 && maj <= 99 && min <= 99 && pat <= 9999) return maj + "." + min + "." + pat + " (" + v + ")";
+    return String(ver);
+  }
   function pollOta(node,epoch,remaining) {
     request("/api/matter/ota?node="+node,{cache:"no-store"}).then(function(r){if(!r.ok)throw Error("Błąd odczytu OTA");return r.json()}).then(function(j){
       if(epoch!==discoveryEpoch || node!==discoveryNode)return;
       otaCandidate=j.state==="available"?j:null;
       $("matter-ota-install").disabled=!otaCandidate;
       var active=j.state==="waiting"||j.state==="authorized"||j.state==="downloading"||j.state==="transferring"||j.state==="downloaded"||j.state==="applying";
-      var labels={idle:"Aktualizacja nie była sprawdzana",waiting:"Oczekiwanie na urządzenie i katalog DCL…",available:"Dostępna aktualizacja",authorized:"Zezwolono na jedną aktualizację. Oczekiwanie na zapytanie urządzenia…",downloading:"Pobieranie obrazu firmware z serwera producenta (HTTPS)…",transferring:"Wysyłanie firmware do urządzenia (Thread/BDX)…",downloaded:"Przesłano obraz. Oczekiwanie na potwierdzenie instalacji przez urządzenie…",applying:"Urządzenie wgrywa aktualizację i uruchamia się ponownie…",applied:"Aktualizacja zakończona pomyślnie! Odczytaj ponownie klastry, aby potwierdzić nową wersję.",failed:"Aktualizacja przerwana",no_confirmed_update:"Nie otrzymano potwierdzonej propozycji. Może nie być aktualizacji albo urządzenie lub katalog nie odpowiedziały."};
+      var labels={idle:"Aktualizacja nie była sprawdzana",waiting:"Oczekiwanie na urządzenie i katalog DCL…",up_to_date:"Masz już najnowszą wersję firmware.",available:"Dostępna aktualizacja",authorized:"Zezwolono na jedną aktualizację. Oczekiwanie na zapytanie urządzenia…",downloading:"Pobieranie obrazu firmware z serwera producenta (HTTPS)…",transferring:"Wysyłanie firmware do urządzenia (Thread/BDX)…",downloaded:"Przesłano obraz. Oczekiwanie na potwierdzenie instalacji przez urządzenie…",applying:"Urządzenie wgrywa aktualizację i uruchamia się ponownie…",applied:"Aktualizacja zakończona pomyślnie! Odczytaj ponownie klastry, aby potwierdzić nową wersję.",failed:"Aktualizacja przerwana",no_confirmed_update:"Nie otrzymano potwierdzonej propozycji. Może nie być aktualizacji albo urządzenie lub katalog nie odpowiedziały."};
       var progressLine="";
       var prog=$("matter-ota-progress");
       if(j.state==="transferring"||j.state==="downloaded"||j.state==="applying"||j.state==="applied"){
@@ -775,8 +783,8 @@
       $("matter-ota-status").textContent=(labels[j.state]||j.state)+
         (j.error?"\nBłąd: "+j.error:"")+
         progressLine+
-        (j.current_version!==undefined?"\nObecnie: "+(j.current_version_string||j.current_version):"")+
-        (j.available_version!==undefined?"\nNowa wersja: "+(j.available_version_string||j.available_version)+" · "+(j.image_bytes?j.image_bytes+" B":"rozmiar niepodany"):"")+
+        (j.current_version!==undefined?"\nObecnie: "+formatMatterVersion(j.current_version,j.current_version_string):"")+
+        (j.available_version!==undefined?"\nNowa wersja: "+formatMatterVersion(j.available_version,j.available_version_string)+" · "+(j.image_bytes?j.image_bytes+" B":"rozmiar niepodany"):"")+
         "\nŹródło: "+j.catalog;
       if(active){
         if(remaining>0){
