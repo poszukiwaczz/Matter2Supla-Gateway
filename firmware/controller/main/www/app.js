@@ -631,54 +631,70 @@
       return tilesHtml;
     }
 
-    var html='<div class="signal-card">'+
-      '<div class="signal-head">'+
-        '<div class="signal-val"><small>'+(link?('Łącze z '+esc(link)):'Łącze Thread niepotwierdzone')+'</small>'+
-        '<strong>'+(hasRssi?('RSSI '+signal.average_rssi_dbm+' dBm'):'RSSI niedostępne')+'</strong></div>'+
-        (hasQual?'<span class="dev-pill '+qualPillCls+'">Jakość '+signal.quality+'/3 · '+qualLabel+'</span>':'')+
-      '</div>'+
-      (hasQual?'<div class="signal-bar-track" aria-label="Jakość wskazanego łącza Thread"><div class="signal-bar-fill" style="width:'+qualPct+'%;background:'+qualColor+'"></div></div>':'')+
-      '<div class="signal-meta">'+
-        '<div class="signal-meta-item"><small>Subskrypcja Matter</small><b>'+(t.subscription_active?'Aktywna':'Oczekiwanie / awaryjne')+'</b></div>'+
-        '<div class="signal-meta-item"><small>Rola w sieci Thread</small><b>'+esc(roles[signal.role]?'Rola: '+roles[signal.role]:'Brak danych')+'</b></div>'+
-        '<div class="signal-meta-item"><small>Ostatni raport Matter</small><b>'+esc(ageLabel(t.last_report_age_s))+'</b></div>'+
-        '<div class="signal-meta-item"><small>Kontakt radiowy</small><b>'+esc(link&&typeof signal.last_heard_s==="number"?ageLabel(signal.last_heard_s):'brak danych')+'</b></div>'+
+    var devObj = deviceCache.find(function (d) { return d.node === Number(node); });
+    var devName = devObj && devObj.name ? devObj.name : ("node " + node);
+    var qCls = hasQual ? (signal.quality >= 3 ? "q3" : signal.quality === 2 ? "q2" : "q1") : "";
+    var routeHtml = link
+      ? '<div class="route-pill"><span class="route-node">Bramka C6</span>' +
+        (link !== "Bramka C6" ? '<span class="route-line">──▶</span><span class="route-node">' + esc(link) + '</span>' : '') +
+        '<span class="route-line">── ' + (hasRssi ? ('RSSI ' + signal.average_rssi_dbm + ' dBm') : 'Thread') + ' ──▶</span>' +
+        '<span class="route-node">' + esc(devName) + '</span></div>'
+      : '<div class="route-pill"><span class="small muted">Łącze Thread niepotwierdzone · RSSI niedostępne</span></div>';
+
+    var leftCard = '<div class="bento-card">' +
+      '<div class="bento-head"><h3>Łącze Thread i łączność</h3>' +
+        (hasQual ? '<span class="dev-pill ' + qualPillCls + '">' + qualLabel + ' · LQI ' + signal.quality + '/3</span>' : '') +
+      '</div>' +
+      '<div class="sig-hero">' +
+        '<div class="sig-bars ' + qCls + '"><i></i><i></i><i></i><i></i><i></i></div>' +
+        '<div><div class="sig-dbm">' + (hasRssi ? (signal.average_rssi_dbm + ' dBm') : '— dBm') + '</div>' +
+        '<div class="sig-sub">' + (link ? ('Łącze z ' + esc(link)) : 'Oczekiwanie na potwierdzenie łącza') + '</div></div>' +
+      '</div>' +
+      routeHtml +
+      '<div class="kv-grid">' +
+        '<div class="kv-item"><small>Subskrypcja Matter</small><b><span class="dot ' + (t.subscription_active ? 'live' : '') + '" style="margin:0"></span>' + (t.subscription_active ? 'Aktywna' : 'Awaryjna') + '</b></div>' +
+        '<div class="kv-item"><small>Rola Thread</small><b>' + esc(roles[signal.role] ? 'Rola: ' + roles[signal.role] : 'Brak danych') + '</b></div>' +
+        '<div class="kv-item"><small>Raport Matter</small><b>' + esc(ageLabel(t.last_report_age_s)) + '</b></div>' +
+        '<div class="kv-item"><small>Kontakt radiowy</small><b>' + esc(link && typeof signal.last_heard_s === "number" ? ageLabel(signal.last_heard_s) : 'brak danych') + '</b></div>' +
       '</div></div>';
 
-    if(!values.length) {
-      html+='<p class="small muted">Oczekiwanie na pierwszy odczyt urządzenia.</p>';
-    } else {
-      var rows=values.map(function(v){
-        var value="—",energy=v.kind==="imported_energy" || v.kind==="exported_energy";
-        if(v.valid && typeof v.value==="number" && isFinite(v.value)) {
-          if(v.kind==="onoff")value=v.value===1?"Włączone":"Wyłączone";
-          else value=(energy?energyText(v.raw):null) || v.value.toLocaleString("pl-PL",{maximumFractionDigits:energy?6:3})+" "+units[v.kind];
-        }
-        var endpoint = v.endpoint!==undefined?' · EP '+esc(v.endpoint):'';
-        var valCell='<b>'+esc(value)+'</b>';
-        if(v.kind==='onoff') {
-          var known = v.valid && (v.value===0 || v.value===1);
-          var pending = relayPending[node+':'+v.endpoint];
-          var controllable = Number.isSafeInteger(node)&&Number.isInteger(v.endpoint)&&v.endpoint>0&&v.endpoint<65535;
-          if(controllable) {
-            var buttons = [true,false].map(function(on) {
-              var selected=known&&v.value===(on?1:0);
-              return '<button type="button" class="btn relay-button'+(selected?' relay-selected':'')+'" data-relay-ep="'+v.endpoint+'" data-relay-on="'+(on?'1':'0')+'" aria-pressed="'+selected+'"'+(!known||pending||selected?' disabled':'')+'>'+(on?'Włącz':'Wyłącz')+'</button>';
-            }).join('');
-            var fb=pending?(pending.phase==="sending"?'Wysyłam…':pending.phase==="uncertain"?'Sprawdzam stan…':'Czekam…'):'';
-            valCell='<div class="diag-relay-inline"><b>'+esc(value)+'</b>'+buttons+(fb?'<span class="relay-feedback">'+fb+'</span>':'')+'</div>';
+    var rowsHtml = !values.length
+      ? '<p class="small muted">Oczekiwanie na pierwszy odczyt urządzenia.</p>'
+      : '<div class="supla-rows">' + values.map(function (v) {
+          var value = "—", energy = v.kind === "imported_energy" || v.kind === "exported_energy";
+          if (v.valid && typeof v.value === "number" && isFinite(v.value)) {
+            if (v.kind === "onoff") value = v.value === 1 ? "Włączone" : "Wyłączone";
+            else value = (energy ? energyText(v.raw) : null) || v.value.toLocaleString("pl-PL", { maximumFractionDigits: energy ? 6 : 3 }) + " " + units[v.kind];
           }
-        }
-        return '<tr><td><b>'+titles[v.kind]+'</b><span class="dev-mono" style="color:var(--muted)">'+endpoint+'</span></td>'+
-          '<td>'+valCell+'</td>'+
-          '<td>'+(v.supla_channel!==undefined?'SUPLA #'+esc(v.supla_channel):'—')+'</td>'+
-          '<td>'+esc(ageLabel(v.received_age_s))+'</td>'+
-          '<td>'+esc(ageLabel(v.changed_age_s))+'</td></tr>';
-      }).join("");
-      html+='<div class="diag-table-wrap"><table class="diag-table"><thead><tr><th>Funkcja / EP</th><th>Stan / wartość</th><th>SUPLA</th><th>Odebrano</th><th>Zmiana</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
-    }
-    if(t.truncated)html+='<p class="small err">Część diagnostyki nie mieści się w buforze.</p>';
-    return html;
+          var epTag = v.endpoint !== undefined ? '<span class="ep-badge">EP ' + esc(v.endpoint) + '</span>' : '';
+          var suplaTag = v.supla_channel !== undefined ? '<span class="dev-pill ok">SUPLA #' + esc(v.supla_channel) + '</span>' : '<span class="dev-pill">lokalnie</span>';
+          var ctrl = '';
+          if (v.kind === 'onoff') {
+            var known = v.valid && (v.value === 0 || v.value === 1);
+            var pending = relayPending[node + ':' + v.endpoint];
+            var controllable = Number.isSafeInteger(node) && Number.isInteger(v.endpoint) && v.endpoint > 0 && v.endpoint < 65535;
+            if (controllable) {
+              var buttons = [true, false].map(function (on) {
+                var selected = known && v.value === (on ? 1 : 0);
+                return '<button type="button" class="btn relay-button' + (selected ? ' relay-selected' : '') + '" data-relay-ep="' + v.endpoint + '" data-relay-on="' + (on ? '1' : '0') + '" aria-pressed="' + selected + '"' + (!known || pending || selected ? ' disabled' : '') + '>' + (on ? 'Włącz' : 'Wyłącz') + '</button>';
+              }).join('');
+              var fb = pending ? (pending.phase === "sending" ? 'Wysyłam…' : pending.phase === "uncertain" ? 'Sprawdzam stan…' : 'Czekam…') : '';
+              ctrl = '<div class="diag-relay-inline">' + buttons + (fb ? '<span class="relay-feedback">' + fb + '</span>' : '') + '</div>';
+            }
+          }
+          return '<div class="supla-row"><div class="supla-row-left">' + epTag + '<strong>' + titles[v.kind] + '</strong><span class="dev-mono">' + esc(value) + '</span>' + suplaTag + ctrl + '</div>' +
+            '<div class="supla-row-right">odebrano ' + esc(ageLabel(v.received_age_s)) + ' · zmiana ' + esc(ageLabel(v.changed_age_s)) + '</div></div>';
+        }).join("") + '</div>';
+
+    var rightCard = '<div class="bento-card">' +
+      '<div class="bento-head"><h3>Kanały SUPLA i odczyty</h3>' +
+        (devObj && devObj.vid ? '<span class="dev-pill dev-mono">VID 0x' + devObj.vid.toString(16) + ' · PID 0x' + (devObj.pid || 0).toString(16) + '</span>' : '') +
+      '</div>' +
+      rowsHtml +
+      (t.truncated ? '<p class="small err">Część diagnostyki nie mieści się w buforze.</p>' : '') +
+      '</div>';
+
+    return '<div class="bento-2">' + leftCard + rightCard + '</div>';
   }
   var telemetryPending=false, refreshDeviceList=false;
   function loadDeviceTelemetry() {
@@ -816,6 +832,18 @@
       if (j.node !== node) { box.textContent = "Odczyt zastąpiono innym skanem."; return; }
       var states = {reading:"Odczytuję możliwości…", complete:"Odczytano listy klastrów", incomplete:"Odczyt niepełny", failed:"Urządzenie nie odpowiedziało", capacity_exceeded:"Przekroczono limit diagnostyki"};
       var labels = {6:"On/Off",8:"Ściemnianie",69:"Kontakt",1026:"Temperatura",1029:"Wilgotność",1030:"Obecność",768:"Kolor",513:"Termostat",258:"Osłona okienna",144:"Moc",145:"Energia"};
+      var epGrid = $("matter-ep-grid");
+      if (epGrid) {
+        var eps = j.endpoints || [];
+        epGrid.hidden = !eps.length;
+        epGrid.innerHTML = eps.map(function (ep) {
+          var chips = (ep.servers || []).map(function (id) {
+            var cls = (id === 6 || id === 144 || id === 145) ? "pwr" : (id === 1026 || id === 1029 || id === 69 || id === 1030) ? "cli" : "sys";
+            return '<span class="c-chip ' + cls + '">' + esc((labels[id] ? labels[id] + " " : "") + "(0x" + id.toString(16) + ")") + '</span>';
+          }).join("");
+          return '<div class="ep-card"><div class="ep-top"><span class="ep-badge">EP ' + esc(ep.id) + '</span>' + (ep.id === 0 ? '<span class="dev-pill">Root</span>' : '') + '</div><div class="cluster-chips">' + chips + '</div></div>';
+        }).join("");
+      }
       box.textContent = "Węzeł " + node + " — " + (states[j.state] || j.state) + "\n" +
         (j.endpoints || []).map(function (ep) {
           return "EP " + ep.id + ": " + ep.servers.map(function (id) {
@@ -877,6 +905,32 @@
       }else if(j.state==="downloading"){
         if(prog){prog.hidden=false;prog.removeAttribute("value");}
       }else if(prog){prog.hidden=true;}
+      var curEl=$("matter-ota-cur-ver"), avEl=$("matter-ota-avail-ver"), avCard=$("matter-ota-avail-card"), badgeEl=$("matter-ota-badge"), stp=$("matter-ota-stepper");
+      if(curEl)curEl.textContent=j.current_version!==undefined?formatMatterVersion(j.current_version,j.current_version_string):"—";
+      if(avEl){
+        var stA=j.state||"idle";
+        avEl.textContent=j.available_version!==undefined?formatMatterVersion(j.available_version,j.available_version_string):(stA==="up_to_date"||stA==="applied"?"Aktualna":"—");
+      }
+      if(avCard){
+        var stC=j.state||"idle";
+        avCard.className="ota-ver-card"+(stC==="available"?" highlight":(stC==="up_to_date"||stC==="applied")?" up2date":"");
+      }
+      if(badgeEl){
+        var st=j.state||"idle";
+        badgeEl.className="dev-pill "+(st==="available"?"":(st==="up_to_date"||st==="applied")?"ok":st==="failed"?"err":"");
+        badgeEl.textContent=st==="available"?("Dostępna "+formatMatterVersion(j.available_version,j.available_version_string)):st==="up_to_date"||st==="applied"?"Aktualne":st==="transferring"?(Number(j.percent||0)+"%"):st==="failed"?"Błąd":st==="waiting"?"Sprawdzanie…":"Gotowe";
+      }
+      if(stp && stp.querySelectorAll){
+        var st2=j.state||"idle";
+        var s1=st2==="waiting"?"active":(st2!=="idle"&&st2!=="failed"?"done":"");
+        var s2=st2==="available"?"active":(st2==="authorized"||st2==="downloading"||st2==="transferring"||st2==="downloaded"||st2==="applying"||st2==="applied"?"done":"");
+        var s3=(st2==="downloading"||st2==="transferring"||st2==="downloaded"||st2==="applying")?"active":(st2==="applied"?"done":"");
+        var smap={"1":s1,"2":s2,"3":s3};
+        Array.prototype.forEach.call(stp.querySelectorAll(".ota-step"),function(el){
+          var k=el.getAttribute("data-step"), c=smap[k]||"";
+          el.className="ota-step"+(c?" "+c:"");
+        });
+      }
       var cancelBtn=$("matter-ota-cancel");
       if(cancelBtn)cancelBtn.hidden=!active;
       $("matter-ota-status").textContent=(labels[j.state]||j.state)+
@@ -1028,6 +1082,8 @@
     var sel = $("matter-replace-old"), btn = $("matter-replace-btn");
     if (!sel) return;
     var cur = deviceCache.find(function (d) { return d.node === Number(currentNode); });
+    var tgt = $("matter-replace-target");
+    if (tgt) tgt.textContent = (cur && cur.name ? cur.name : "Urządzenie") + " (node " + currentNode + ")";
     var curIsRelay = deviceIsRelay(cur);
     var compat = deviceCache.filter(function (d) {
       return d.node !== Number(currentNode) && deviceIsRelay(d) === curIsRelay;
