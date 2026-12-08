@@ -97,6 +97,9 @@ void EspOtaProvider::SendQueryImageResponse(OTAQueryStatus status)
         return;
     }
     EspOtaRequestorEntry *requestor = FindOtaRequestorEntry(mPeerNodeId);
+    if (status == OTAQueryStatus::kNotAvailable) {
+        matter_ota::on_up_to_date(mPeerNodeId.GetNodeId());
+    }
     if (requestor) {
         if ((!requestor->mOtaAllowed) && (!requestor->mOtaAllowedOnce)) {
             if (status == OTAQueryStatus::kUpdateAvailable) {
