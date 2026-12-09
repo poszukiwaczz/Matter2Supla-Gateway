@@ -7,7 +7,7 @@ Mostek **Matter (Thread / Wi-Fi / LAN) → SUPLA Cloud + MQTT (Home Assistant Di
 ## Szybki start w 5 krokach
 
 1. **Przygotuj komputer i sprawdź płytkę S3:** zainstaluj `esptool` (lub użyj przeglądarkowego [esptool-js](https://espressif.github.io/esptool-js/)) i sprawdź `flash-id` — wymagane `16MB Flash` + `8MB PSRAM` ([sekcja 0 i 1](docs/INSTRUKCJA-WGRYWANIA.md#0-przygotowanie-komputera)).
-2. **Pobierz 2 pliki z [Releases](../../releases):** `*-FULL-FLASH-0x0.bin` dla **ESP32-S3** (`v0.3.17`) oraz `*-FULL-FLASH-0x0.bin` dla **Twojej płytki radiowej** z tabeli poniżej.
+2. **Pobierz 2 pliki z [Releases](../../releases):** `*-FULL-FLASH-0x0.bin` dla **ESP32-S3** (`v0.3.18`) oraz `*-FULL-FLASH-0x0.bin` dla **Twojej płytki radiowej** z tabeli poniżej.
 3. **Wgraj najpierw radio, potem S3** pod adres **`0x0`** (każdą płytkę osobno; [sekcja 3](docs/INSTRUKCJA-WGRYWANIA.md#3-pierwsza-instalacja-na-czystych-płytkach-krok-po-kroku)).
 4. **Połącz płytki** według jednego z 3 schematów obrazkowych dla swojego wariantu ([sekcja 3 pkt 6](docs/INSTRUKCJA-WGRYWANIA.md#3-pierwsza-instalacja-na-czystych-płytkach-krok-po-kroku)).
 5. **Skonfiguruj bramkę:** połącz się z Wi-Fi **`Matter-GW-XXXX`** (w ciągu 15 min od startu) → otwórz **`https://192.168.4.1`** → zaloguj się hasłem **`admin`** → ustaw własne hasło i połącz z domowym Wi-Fi 2,4 GHz ([sekcja 4](docs/INSTRUKCJA-WGRYWANIA.md#4-pierwsze-uruchomienie)).
@@ -27,17 +27,17 @@ Mostek **Matter (Thread / Wi-Fi / LAN) → SUPLA Cloud + MQTT (Home Assistant Di
 
 ## Którą wersję ESP32-S3 wgrać?
 
-> **Nowa instalacja (rekomendacja):** wgraj **S3 `v0.3.17`** + odpowiedni obraz radia `2×OTA` z tabeli poniżej (działa nawet bez podłączonego radia na starcie, obsługuje zdalne OTA radia, OTA urządzeń Matter, panel kart urządzeń v4 Bento, pełny opcjonalny układ **Bento v6** w Ustawieniach, nowoczesny wybór plików, pasek postępu OTA, Lokalizuj, podmianę urządzeń i mapę Thread). **`v0.3.5`** zostaw tylko wtedy, gdy już ją masz i działa — wymaga podłączonego radia przy każdym starcie. **`v0.4.15`** wybierz wyłącznie, jeśli planujesz powyżej 32 urządzeń Matter.
+> **Nowa instalacja (rekomendacja):** wgraj **S3 `v0.3.18`** + odpowiedni obraz radia `2×OTA` z tabeli poniżej (działa nawet bez podłączonego radia na starcie, obsługuje zdalne OTA radia, OTA urządzeń Matter, panel kart urządzeń v4 Bento, pełny opcjonalny układ **Bento v6** w Ustawieniach na wszystkich 7 zakładkach, nowoczesny wybór plików, pasek postępu OTA, Lokalizuj, podmianę urządzeń i mapę Thread). **`v0.3.5`** zostaw tylko wtedy, gdy już ją masz i działa — wymaga podłączonego radia przy każdym starcie. **`v0.4.16`** wybierz wyłącznie, jeśli planujesz powyżej 32 urządzeń Matter.
 
 | Status | Wersja | Plik ESP32-S3 (`0x0` na czystą płytkę) | Dla kogo? |
 |---|---|---|---|
 | **STABILNA (Latest)** | **`v0.3.5`** (32 urz., test ciągły ~72 h PASS) | `Matter2Supla-0.3.5-S3-N16R8-FULL-FLASH-0x0.bin` | Codzienna, długotrwale sprawdzona praca. Wymaga sprawnego radia C6 już przy starcie. |
-| **KANDYDAT STABILNY (32 urz.)** | **`v0.3.17`** *(Pre-release)* | `Matter2Supla-0.3.17-S3-N16R8-FULL-FLASH-0x0.bin` | **Zalecana do nowych instalacji testowych (do 32 urządzeń):** baza `0.3.5` + start bez radia + OTA radia C6/C5 + OTA urządzeń Matter (CSA DCL) + panel kart urządzeń v4 Bento + pełny opcjonalny układ **Bento v6** w Ustawieniach (`Układ i styl całego panelu`), nowoczesny wybór plików i pasek postępu OTA + `Lokalizuj` i Mapa sieci Thread. |
-| **BETA (64 urz.)** | **`v0.4.15`** *(Pre-release)* | `Matter2Supla-0.4.15-S3-N16R8-FULL-FLASH-0x0.bin` | Wyłącznie do testów dużych instalacji (**33–64 urządzenia**, `registry_v2`). Zawiera wszystkie funkcje `0.3.17` (+ osobny build eksperymentalny dla płytki **ESP-Thread-BR / WRL-25497** `N8R2 + H2`). |
+| **KANDYDAT STABILNY (32 urz.)** | **`v0.3.18`** *(Pre-release)* | `Matter2Supla-0.3.18-S3-N16R8-FULL-FLASH-0x0.bin` | **Zalecana do nowych instalacji testowych (do 32 urządzeń):** baza `0.3.5` + start bez radia + OTA radia C6/C5 + OTA urządzeń Matter (CSA DCL) + panel kart urządzeń v4 Bento + pełny opcjonalny układ **Bento v6** w Ustawieniach (2-kolumnowe karty Bento na wszystkich 7 zakładkach), nowoczesny wybór plików i pasek postępu OTA + `Lokalizuj` i Mapa sieci Thread. |
+| **BETA (64 urz.)** | **`v0.4.16`** *(Pre-release)* | `Matter2Supla-0.4.16-S3-N16R8-FULL-FLASH-0x0.bin` | Wyłącznie do testów dużych instalacji (**33–64 urządzenia**, `registry_v2`). Zawiera wszystkie funkcje `0.3.18` (+ osobny build eksperymentalny dla płytki **ESP-Thread-BR / WRL-25497** `N8R2 + H2`). |
 
 ## Który obraz radia Thread (RCP) wybrać?
 
-Wszystkie poniższe obrazy radia `2×OTA` są dołączone do wydań **`v0.3.17`** i **`v0.4.15`** (w `v0.3.5` użyj `Matter2Supla-C6-4MB-FACTORY.bin` lub `8MB`).
+Wszystkie poniższe obrazy radia `2×OTA` są dołączone do wydań **`v0.3.18`** i **`v0.4.16`** (w `v0.3.5` użyj `Matter2Supla-C6-4MB-FACTORY.bin` lub `8MB`).
 - **`RCP-C6-4MB-...`** = **ESP32-C6 4 MB**; **`RCP-C6-8MB-...`** = **ESP32-C6 N8 8 MB**.
 - **Nazwa z `XIAO-USB`** = podłączenie przez **wtyk USB-C wpięty w XIAO** (jak w obudowie SUPLA, bez lutowania pinów XIAO).
 - **Nazwa `XIAO` (bez `-USB`)** = podłączenie przewodami bezpośrednio do **bocznych goldpinów `D6`/`D7`** na XIAO.
