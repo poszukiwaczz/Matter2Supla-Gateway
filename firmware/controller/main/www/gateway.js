@@ -177,11 +177,16 @@ async function installFirmware(button,targetC6){
     return;
   }
   status.textContent="Rozpoczęto aktualizację "+targetLabel+" ("+version+"). Przesyłam obraz i czekam na weryfikację…";
+  const prog=$("update-progress");
+  if(prog){prog.hidden=false;if(prog.removeAttribute)prog.removeAttribute("value");}
+  if(button&&button.classList)button.classList.add("busy");
   const endpoint=isC6?"/api/gateway/update-rcp":"/api/gateway/update";
   try{
     await api.request(endpoint,{method:"POST",headers:{"Content-Type":"application/octet-stream"},
       body:image,timeoutMs:180000}).then(response=>response.json());
   }catch(error){
+    if(prog)prog.hidden=true;
+    if(button&&button.classList)button.classList.remove("busy");
     if(epoch!==api.epoch())return;
     if(error.responseReceived)throw error;
     if(isC6){
@@ -199,9 +204,12 @@ async function installFirmware(button,targetC6){
     await verifyRcpBoot(build,version,epoch);
     return;
   }
+  if(prog)prog.value=100;
   status.textContent="Obraz zweryfikowany. Czekam na restart i odpowiedź bramki…";
   await verifyUpdateBoot(version,epoch,true);
- });}finally{firmwareUpdateBusy=false;}
+  if(prog)prog.hidden=true;
+  if(button&&button.classList)button.classList.remove("busy");
+ });}finally{firmwareUpdateBusy=false;const p=$("update-progress");if(p)p.hidden=true;if(button&&button.classList)button.classList.remove("busy");}
 }
 $("gateway-update").addEventListener("click",function(){return installFirmware(this,false);});
 $("gateway-update-rcp").addEventListener("click",function(){return installFirmware(this,true);});
