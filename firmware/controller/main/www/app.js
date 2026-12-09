@@ -1563,10 +1563,9 @@
   $("panel-logout").addEventListener("click",lockPanel);
   if(panelToken) login(); else lockPanel();
   function applyTheme(theme) {
-    if (["light", "dark", "thread", "bento"].indexOf(theme) < 0) theme = "light";
+    if (["light", "dark", "thread"].indexOf(theme) < 0) theme = "light";
     document.documentElement.dataset.theme = theme;
     $("theme-toggle").value = theme;
-    if ($("settings-theme")) $("settings-theme").value = theme;
   }
   var savedTheme = "light";
   try { savedTheme = localStorage.getItem("m2s-theme") || "light"; } catch (_) {}
@@ -1575,9 +1574,17 @@
     applyTheme(this.value);
     try { localStorage.setItem("m2s-theme", this.value); } catch (_) {}
   });
-  if ($("settings-theme")) $("settings-theme").addEventListener("change", function () {
-    applyTheme(this.value);
-    try { localStorage.setItem("m2s-theme", this.value); } catch (_) {}
-    toast("Zmieniono motyw panelu.");
+  function applyPanelLayout(layout) {
+    if (layout !== "bento") layout = "classic";
+    document.documentElement.dataset.layout = layout;
+    if ($("panel-layout-mode")) $("panel-layout-mode").value = layout;
+  }
+  var savedLayout = "classic";
+  try { savedLayout = localStorage.getItem("m2s-panel-layout") || "classic"; } catch (_) {}
+  applyPanelLayout(savedLayout);
+  if ($("panel-layout-mode")) $("panel-layout-mode").addEventListener("change", function () {
+    applyPanelLayout(this.value);
+    try { localStorage.setItem("m2s-panel-layout", this.value); } catch (_) {}
+    toast(this.value === "bento" ? "Włączono układ Bento v6." : "Przywrócono układ klasyczny.");
   });
 })();
