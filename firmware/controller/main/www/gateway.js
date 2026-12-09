@@ -47,6 +47,28 @@ function renderDiagnostics(d){
  ];
  const nodes=sections.map(([title,rows])=>{const section=document.createElement("section");section.className="diagnostic-section";const h=document.createElement("h2");h.textContent=title;section.append(h);const dl=document.createElement("dl");for(const [label,v,state,hint] of rows){const row=document.createElement("div");row.className="diagnostic-row";const dt=document.createElement("dt"),dd=document.createElement("dd");dt.textContent=label;dd.textContent=value(v);if(hint)dd.title=hint;if(state)dd.className=state;row.append(dt,dd);dl.append(row);}section.append(dl);return section;});
  $("gateway-diagnostics").replaceChildren(...nodes);
+ const kpi=$("diag-kpi-strip");
+ if(kpi&&kpi.replaceChildren){
+  const mkKpi=(label,val,sub,pct)=>{
+   const box=document.createElement("div");box.className="bento-kpi";
+   const sm=document.createElement("small");sm.textContent=label;
+   const st=document.createElement("strong");st.textContent=val;
+   const sb=document.createElement("div");sb.className="kpi-sub";sb.textContent=sub;
+   const bar=document.createElement("div");bar.className="kpi-bar";
+   const fill=document.createElement("i");if(fill.style)fill.style.width=Math.max(0,Math.min(100,Math.round(pct||0)))+"%";
+   bar.append(fill);box.append(sm,st,sb,bar);return box;
+  };
+  const cpuPct=Number.isFinite(cpu.load_pct)?cpu.load_pct:0;
+  const ramPct=m.internal_total>0?((m.internal_total-(m.internal_free||0))/m.internal_total)*100:0;
+  const psPct=m.psram_total>0?((m.psram_total-(m.psram_free||0))/m.psram_total)*100:0;
+  const flPct=f.app_partition_bytes>0?((f.app_image_bytes||0)/f.app_partition_bytes)*100:0;
+  kpi.replaceChildren(
+   mkKpi("Obciążenie CPU S3",percent(cpu.load_pct)||"Brak danych","Rdzenie S3",cpuPct),
+   mkKpi("Wolny RAM wewn.",bytes(m.internal_free),"Zajęte: "+Math.round(ramPct)+"%",ramPct),
+   mkKpi("Wolny PSRAM",bytes(m.psram_free),"Zajęte: "+Math.round(psPct)+"%",psPct),
+   mkKpi("Zapas Flash aplikacji",bytes(f.app_partition_unused_bytes),"Partycja: "+(f.running_partition||"—"),flPct)
+  );
+ }
 }
 
 const nameInput=$("gateway-name"),channelSelect=$("thread-channel"),channelSave=$("thread-channel-save");
@@ -96,7 +118,7 @@ channelSave.addEventListener("click",function(){action(this,"thread-channel-msg"
   await refreshSettings(epoch);
  }
  });});
-async function refresh(name){if(!api.authorized())return;tab=name;const epoch=api.epoch();if(name==="settings")return refreshSettings(epoch);try{if(name==="diagnostics"){const d=await get("/api/gateway/diagnostics");if(epoch===api.epoch()){renderDiagnostics(d);}}if(name==="maintenance"){const d=await get("/api/gateway/diagnostics");if(epoch===api.epoch()){$("update-version").textContent="Wersja S3: "+d.firmware;const r=d.s3_c6||{};$("gateway-update-rcp").hidden=!r.rcp_ota_status||r.rcp_ota_status==="disabled";}}if(name==="integrations"){const d=await get("/api/mqtt");if(epoch!==api.epoch())return;$("mqtt-enabled").checked=!!d.enabled;$("mqtt-uri").value=d.uri||"";$("mqtt-user").value=d.user||"";$("mqtt-ca").value=d.ca||"";$("mqtt-status").textContent=d.connected?"Połączono z brokerem":"Nie połączono";}}catch(e){if(epoch===api.epoch())$(name==="diagnostics"?"gateway-diagnostics":name==="maintenance"?"update-version":"mqtt-status").textContent=e.message;}}
+async function refresh(name){if(!api.authorized())return;tab=name;const epoch=api.epoch();if(name==="settings")return refreshSettings(epoch);try{if(name==="diagnostics"){const d=await get("/api/gateway/diagnostics");if(epoch===api.epoch()){renderDiagnostics(d);}}if(name==="maintenance"){const d=await get("/api/gateway/diagnostics");if(epoch===api.epoch()){$("update-version").textContent="Wersja S3: "+d.firmware;const r=d.s3_c6||{};if($("ota-ver-s3"))$("ota-ver-s3").textContent=d.firmware||"Brak danych";if($("ota-ver-c6"))$("ota-ver-c6").textContent=r.rcp_version?String(r.rcp_version).split(";")[0]:"Brak danych";$("gateway-update-rcp").hidden=!r.rcp_ota_status||r.rcp_ota_status==="disabled";}}if(name==="integrations"){const d=await get("/api/mqtt");if(epoch!==api.epoch())return;$("mqtt-enabled").checked=!!d.enabled;$("mqtt-uri").value=d.uri||"";$("mqtt-user").value=d.user||"";$("mqtt-ca").value=d.ca||"";$("mqtt-status").textContent=d.connected?"Połączono z brokerem":"Nie połączono";}}catch(e){if(epoch===api.epoch())$(name==="diagnostics"?"gateway-diagnostics":name==="maintenance"?"update-version":"mqtt-status").textContent=e.message;}}
 $("gateway-backup").addEventListener("click",function(){action(this,"backup-result",async epoch=>{const password=$("backup-password").value;if(password.length<12)throw Error("Wpisz hasło kopii: minimum12 znaków.");const snapshot=await api.post("/api/gateway/backup",{});const encrypted=await encrypt(snapshot,password);if(epoch!==api.epoch())return;api.download("matter2supla-backup-encrypted.json",JSON.stringify(encrypted),"application/json");lastBackup=true;if(backupRequired){backupRequired=false;$("update-status").textContent="Kopia gotowa. Możesz rozpocząć aktualizację S3.";}$("backup-result").textContent="Pobrano szyfrowaną kopię. Zachowaj hasło w bezpiecznym miejscu.";});});
 $("gateway-restore-preview").addEventListener("click",function(){action(this,"backup-result",async epoch=>{restoreData=null;$("gateway-restore").disabled=true;const file=$("backup-file").files[0];if(!file||file.size>160000)throw Error("Wybierz poprawny plik kopii.");const snapshot=await decrypt(JSON.parse(await file.text()),$("backup-password").value);if(epoch!==api.epoch())return;restoreData=snapshot.simulated?null:snapshot;$("backup-preview").textContent="Kopia NVS tej samej płytki i tożsamości SUPLA.\nLiczba urządzeń: "+snapshot.devices+"\nOdtworzenie przywróci zapisany stan urządzeń, kanałów, sieci i haseł; późniejsze zmiany zostaną zastąpione. Historia w Cloud nie jest przenoszona ani usuwana. Bramka zrestartuje się.";$("gateway-restore").disabled=!!snapshot.simulated;if(snapshot.simulated)$("backup-preview").textContent="DEMO: to podgląd szyfrowania, nie prawdziwa kopia urządzenia.";});});
 $("gateway-restore").addEventListener("click",function(){action(this,"backup-result",async epoch=>{if(!restoreData||!confirm("Odtworzyć sprawdzoną kopię i zrestartować bramkę? Bieżąca konfiguracja zostanie zastąpiona kopią."))return;const data=restoreData;restoreData=null;const result=await api.post("/api/gateway/restore",data);if(epoch===api.epoch())$("backup-result").textContent=result.message;});});

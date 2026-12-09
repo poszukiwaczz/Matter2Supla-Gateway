@@ -1587,4 +1587,22 @@
     try { localStorage.setItem("m2s-panel-layout", this.value); } catch (_) {}
     toast(this.value === "bento" ? "Włączono układ Bento v6." : "Przywrócono układ klasyczny.");
   });
+  var modeCards = $("bento-mode-cards"), pairNet = $("pair-network");
+  if (modeCards && modeCards.querySelectorAll && pairNet) {
+    var syncModeCards = function () {
+      var v = pairNet.value;
+      Array.prototype.forEach.call(modeCards.querySelectorAll(".bento-mode-card"), function (btn) {
+        if (btn.classList) btn.classList.toggle("active", btn.getAttribute("data-mode") === v);
+      });
+    };
+    Array.prototype.forEach.call(modeCards.querySelectorAll(".bento-mode-card"), function (btn) {
+      btn.addEventListener("click", function () {
+        pairNet.value = btn.getAttribute("data-mode");
+        syncModeCards();
+        if (typeof Event === "function" && pairNet.dispatchEvent) pairNet.dispatchEvent(new Event("change"));
+      });
+    });
+    pairNet.addEventListener("change", syncModeCards);
+    syncModeCards();
+  }
 })();
