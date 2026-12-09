@@ -317,8 +317,18 @@ details.device>summary{cursor:pointer;list-style:none;padding:12px 0}details.dev
 }
 :root[data-layout=bento] body{background:radial-gradient(ellipse 75% 45% at 60% 0%,#12263f 0,#07131e 62%);background-attachment:fixed;color:#f3f7fb}
 :root[data-layout=bento] .sidebar{background:#081522;border-right:1px solid #1a3044}
-:root[data-layout=bento] .topbar{background:rgba(7,19,30,.82);backdrop-filter:blur(10px);border-bottom:1px solid #1a3044}
+:root[data-layout=bento] .topbar{background:rgba(7,19,30,.85);backdrop-filter:blur(10px);border-bottom:1px solid #1a3044}
 :root[data-layout=bento] .card,:root[data-layout=bento] .hero,:root[data-layout=bento] .stat,:root[data-layout=bento] .dev-card,:root[data-layout=bento] .dev-mini,:root[data-layout=bento] .dev-toolbar-card,:root[data-layout=bento] .bento-card{background:linear-gradient(180deg,rgba(16,35,52,.94),rgba(11,25,38,.98));border:1px solid #1e364c;border-radius:16px;box-shadow:inset 0 1px 0 #ffffff0a,0 8px 24px #00000033}
+:root[data-layout=bento] .card{margin-bottom:0;display:flex;flex-direction:column}
+:root[data-layout=bento] .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+:root[data-layout=bento] #tab-status .grid>.card:last-child:nth-child(odd){grid-column:1/-1}
+:root[data-layout=bento] #tab-status .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:16px 0}
+:root[data-layout=bento] #tab-status .stat strong{font-size:26px;font-variant-numeric:tabular-nums;color:#f3f7fb}
+:root[data-layout=bento] #tab-diagnostics.active,:root[data-layout=bento] #tab-maintenance.active,:root[data-layout=bento] #tab-integrations.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch}
+:root[data-layout=bento] #tab-diagnostics>.page-heading,:root[data-layout=bento] #tab-maintenance>.page-heading,:root[data-layout=bento] #tab-integrations>.page-heading,:root[data-layout=bento] #thread-map-card{grid-column:1/-1}
+:root[data-layout=bento] .card-heading svg,:root[data-layout=bento] .stat svg{color:#38bdf8}
+:root[data-layout=bento] input,:root[data-layout=bento] select,:root[data-layout=bento] textarea{background:#091723;border-color:#1e364c;color:#f3f7fb;border-radius:10px}
+:root[data-layout=bento] input:focus,:root[data-layout=bento] select:focus,:root[data-layout=bento] textarea:focus{border-color:#38bdf8;outline:none;box-shadow:0 0 0 3px #38bdf826}
 :root[data-layout=bento] #tabs button{border-radius:11px;transition:background .15s,color .15s,border-color .15s}
 :root[data-layout=bento] #tabs button.active,:root[data-layout=bento] .dev-chip.active,:root[data-layout=bento] .dev-subtab.active{background:#38bdf81c;color:#38bdf8;border:1px solid #38bdf844}
 :root[data-layout=bento] .dev-pill.ok,:root[data-layout=bento] .badge{background:#38bdf818;color:#38bdf8;border-color:#38bdf844}
@@ -329,6 +339,10 @@ details.device>summary{cursor:pointer;list-style:none;padding:12px 0}details.dev
 :root[data-layout=bento] progress{accent-color:#38bdf8}
 :root[data-layout=bento] .flow-readings{stroke:#38bdf8}
 :root[data-layout=bento] .flow-arrows{fill:#38bdf8}
+@media(max-width:900px){
+  :root[data-layout=bento] .grid,:root[data-layout=bento] #tab-diagnostics.active,:root[data-layout=bento] #tab-maintenance.active,:root[data-layout=bento] #tab-integrations.active{grid-template-columns:1fr}
+  :root[data-layout=bento] #tab-status .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 svg text{stroke:none}
 input[type=file]{padding:8px 10px;border:1.5px dashed var(--line);border-radius:11px;background:var(--field);color:var(--muted);cursor:pointer}
 input[type=file]::file-selector-button{border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:600;margin-right:10px;cursor:pointer;transition:border-color .14s,filter .14s}
