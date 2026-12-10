@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="pl" data-theme="dark" data-skin="bento">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matter2Supla — Motyw v2</title>
+<script src="/theme.js"></script>
+
+
+<style>
+:root{
+  --bg:#eef4f7;--surface:#ffffff;--surface-2:#f6fafc;--ink:#142634;--muted:#5c6e7a;--line:#cdd9e2;
+  --accent:#1f8a48;--soft:#dff3e6;--field:#f7fafc;--red:#c0392b;--amber:#b47412;--sky:#0369a1;--violet:#6d28d9;
+  --shadow:0 1px 2px #0a19260a,0 6px 20px #0a192608;
+  --ease:cubic-bezier(.23,1,.32,1);
+}
+:root[data-theme=dark]{
+  --bg:#07131e;--surface:#0e1e2c;--surface-2:#122536;--ink:#f3f7fb;--muted:#9fb0c0;--line:#22384b;
+  --accent:#55d47a;--soft:#12382a;--field:#091723;--red:#ff9494;--amber:#f0b85b;--sky:#38bdf8;--violet:#a78bfa;
+  --shadow:inset 0 1px 0 #ffffff0a,0 8px 24px #00000033;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;color:var(--ink);font:14px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif;
+  background:radial-gradient(ellipse 75% 45% at 60% 0%,#12263f 0,var(--bg) 62%);
+  background-attachment:fixed;min-height:100vh;
+}
+:root:not([data-theme=dark]) body{background:radial-gradient(ellipse 75% 45% at 60% 0%,#ffffff 0,var(--bg) 62%)}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+svg text{stroke:none;font-family:"Segoe UI",system-ui,sans-serif}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;letter-spacing:-.6px;font-weight:700}
+p{color:var(--muted)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.num{font-variant-numeric:tabular-nums}
+
+/* Sidebar */
+.sidebar{
+  position:fixed;inset:0 auto 0 0;width:232px;padding:24px 16px;z-index:20;
+  display:flex;flex-direction:column;border-right:1px solid var(--line);
+  background:linear-gradient(180deg,#06131efa,#081724f5);
+}
+:root:not([data-theme=dark]) .sidebar{background:linear-gradient(180deg,#fcfdfe,#f1f6f9)}
+.brand{display:flex;align-items:center;gap:11px;font-size:17.5px;font-weight:750;letter-spacing:-.5px;padding:0 6px}
+.brand-mark{
+  width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+  background:var(--soft);color:var(--accent);border:1px solid #55d47a44;font-weight:800;font-size:16px;
+}
+.brand small{display:block;font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:600}
+.menu-label{margin:26px 10px 8px;font-size:10px;font-weight:700;letter-spacing:1.6px;color:var(--muted);text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:4px}
+.nav button{
+  display:flex;align-items:center;gap:11px;width:100%;height:40px;padding:0 12px;border:1px solid transparent;border-radius:10px;
+  background:transparent;color:var(--muted);text-align:left;font-size:13.5px;font-weight:600;
+  transition:background 140ms ease-out,color 140ms ease-out,border-color 140ms ease-out,transform 140ms var(--ease);
+}
+.nav button:hover{color:var(--ink);background:var(--field)}
+.nav button:active{transform:scale(.98)}
+.nav button.active{background:#38bdf818;color:var(--sky);border-color:#38bdf844}
+:root:not([data-theme=dark]) .nav button.active{background:#e0f2fe;color:#0369a1;border-color:#7dd3fc}
+.sidebar-footer{
+  margin-top:auto;border:1px solid var(--line);padding:12px 13px;border-radius:12px;
+  font-size:12px;background:var(--field);
+}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:7px;background:var(--accent);box-shadow:0 0 0 3px #55d47a26}
+
+/* Main container — strict 16px rhythm */
+main{margin-left:232px;padding:0 32px 40px;max-width:1320px}
+.topbar{
+  height:68px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--line);margin-bottom:24px;gap:12px;
+}
+.breadcrumb{font-size:13px;color:var(--muted)}
+.breadcrumb strong{color:var(--ink);font-weight:650;margin-left:6px}
+.top-actions{display:flex;align-items:center;gap:10px}
+
+.pill{
+  font-size:11px;font-weight:600;padding:3px 10px;border-radius:999px;
+  background:var(--field);border:1px solid var(--line);color:var(--muted);white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;
+}
+.pill.ok{background:#38bdf818;color:var(--sky);border-color:#38bdf844}
+:root:not([data-theme=dark]) .pill.ok{background:#e0f2fe;color:#0369a1;border-color:#7dd3fc}
+.pill.warn{background:#f0b85b1c;color:var(--amber);border-color:#f0b85b55}
+.pill.sky{background:#38bdf81c;color:var(--sky);border-color:#38bdf855}
+.pill.err{background:#ff94941a;color:var(--red);border-color:#ff949444}
+
+.page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-heading p{font-size:13.5px;margin-top:3px}
+
+/* Buttons */
+.btn{
+  border:1px solid var(--line);background:var(--field);color:var(--ink);
+  height:38px;padding:0 14px;border-radius:10px;font-size:13px;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+  transition:transform 140ms var(--ease),filter 140ms ease-out,border-color 140ms ease-out;
+}
+.btn:hover:not(:disabled){filter:brightness(1.08);border-color:var(--accent)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.busy{border-color:var(--accent);background:var(--soft);color:var(--accent);box-shadow:0 0 0 3px #55d47a26}
+.btn.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn.primary{
+  background:linear-gradient(135deg,#2fb45c 0%,#1a8748 100%);border-color:#44cf6e;color:#fff;
+  box-shadow:0 4px 14px #1f8a4838;
+}
+.btn.danger{background:transparent;color:var(--red);border-color:#ff949444}
+.btn.danger:hover:not(:disabled){background:#ff949414;border-color:var(--red)}
+input[type=file]{display:none}
+.drop-zone{
+  border:1.5px dashed var(--line);border-radius:12px;background:var(--field);padding:14px 16px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;cursor:pointer;
+  transition:border-color 150ms ease-out,background 150ms ease-out;
+}
+.drop-zone:hover{border-color:var(--accent);background:var(--surface-2)}
+.file-name{font-size:12px;color:var(--muted);margin-top:2px;font-family:ui-monospace,Consolas,monospace}
+.guide-hint{
+  margin-top:auto;padding:11px 13px;border-radius:10px;
+  background:var(--field);border:1px solid var(--line);font-size:12px;color:var(--muted);
+}
+.btn.sm{height:32px;padding:0 11px;font-size:12px;border-radius:8px}
+
+.tab{display:none}
+.tab.active{display:block}
+
+/* Regular Bento Grid System (16px gap everywhere) */
+.bento-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px;align-items:stretch}
+.bento-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:16px;align-items:stretch}
+.bento-4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-bottom:16px;align-items:stretch}
+
+.bento-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;gap:16px;min-width:0;
+}
+.bento-head{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:28px}
+.bento-title{display:flex;align-items:center;gap:10px;min-width:0}
+.bento-title h2{font-size:15px;font-weight:650;letter-spacing:-.2px}
+.ico-badge{
+  width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex-shrink:0;
+  background:#38bdf81a;color:#38bdf8;border:1px solid #38bdf844;
+}
+:root:not([data-theme=dark]) .ico-badge{background:#e0f2fe;color:#0369a1;border-color:#7dd3fc}
+.ico-badge.sky,.ico-badge.amber,.ico-badge.violet{background:#38bdf81a;color:#38bdf8;border-color:#38bdf844}
+:root:not([data-theme=dark]) .ico-badge.sky,:root:not([data-theme=dark]) .ico-badge.amber,:root:not([data-theme=dark]) .ico-badge.violet{background:#e0f2fe;color:#0369a1;border-color:#7dd3fc}
+
+.stat-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;
+  box-shadow:var(--shadow);display:flex;flex-direction:column;justify-content:space-between;gap:10px;
+}
+.stat-top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--muted);font-weight:600}
+.stat-val{font-size:24px;font-weight:750;letter-spacing:-.6px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat-sub{font-size:11.5px;color:var(--muted)}
+.meter{height:6px;border-radius:999px;background:var(--field);border:1px solid var(--line);overflow:hidden}
+.meter>span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#38bdf8)}
+
+/* Architecture Hero */
+.arch-flow{
+  display:grid;grid-template-columns:minmax(0,1fr) 130px minmax(0,1.15fr) 130px minmax(0,1fr);
+  gap:8px;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:14px;padding:16px;
+}
+.arch-node{
+  background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;
+  display:flex;flex-direction:column;gap:4px;
+}
+.arch-node.gw{border-color:#38bdf866;background:linear-gradient(145deg,#38bdf814,var(--surface))}
+.arch-node small{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.arch-node strong{font-size:15.5px;font-weight:750;letter-spacing:-.3px}
+.arch-node span{font-size:12px;color:var(--muted)}
+.arch-svg{width:100%;height:52px;display:block}
+.flow-dash-r{stroke-dasharray:18 82;animation:dash-r 1.9s linear infinite}
+.flow-dash-l{stroke-dasharray:18 82;animation:dash-l 2.2s linear infinite}
+@keyframes dash-r{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes dash-l{from{stroke-dashoffset:0}to{stroke-dashoffset:100}}
+@media(prefers-reduced-motion:reduce){.flow-dash-r,.flow-dash-l{animation:none}}
+.ota-prog-box{background:var(--field);border:1px solid var(--line);border-radius:11px;padding:11px 13px;display:none;flex-direction:column;gap:7px}
+.ota-prog-box.show{display:flex}
+.ota-prog-head{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ota-prog-head b{color:var(--ink)}
+.ota-prog-bar{height:8px;border-radius:999px;background:var(--surface);border:1px solid var(--line);overflow:hidden}
+.ota-prog-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#0ea5e9,#38bdf8);transition:width 180ms linear}
+
+/* Uniform rows & key-values */
+.conn-list{display:flex;flex-direction:column;gap:8px}
+.conn-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:54px;
+  background:var(--field);border:1px solid var(--line);border-radius:11px;padding:10px 14px;
+}
+.conn-left{display:flex;align-items:center;gap:10px}
+.conn-left strong{display:block;font-size:13.5px}
+.conn-left small{display:block;font-size:11.5px;color:var(--muted)}
+
+.dl-list{display:flex;flex-direction:column}
+.dl-row{
+  display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:38px;
+  border-top:1px solid var(--line);font-size:12.5px;
+}
+.dl-row:first-child{border-top:0}
+.dl-row span{color:var(--muted)}
+.dl-row b{font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+
+.kv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kv{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kv small{display:block;font-size:11px;color:var(--muted)}
+.kv b{display:block;font-size:13.5px;margin-top:2px;font-weight:650;font-variant-numeric:tabular-nums}
+
+/* Forms */
+label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:5px}
+input,select,textarea{
+  width:100%;height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--field);color:var(--ink);font-size:13.5px;outline:none;
+  transition:border-color 140ms ease-out,box-shadow 140ms ease-out;
+}
+textarea{height:auto;padding:10px 12px;resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px #55d47a24}
+.field{display:flex;flex-direction:column}
+.row-inline{display:flex;gap:8px;align-items:center}
+.card-foot{margin-top:auto;padding-top:12px;border-top:1px dashed var(--line);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+/* Mode selector */
+.mode-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mode-tile{
+  background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:left;color:var(--ink);
+  display:flex;flex-direction:column;gap:3px;transition:border-color 140ms ease-out,background 140ms ease-out,transform 140ms var(--ease);
+}
+.mode-tile:active{transform:scale(.98)}
+.mode-tile.active{background:#38bdf818;border-color:#38bdf866}
+:root:not([data-theme=dark]) .mode-tile.active{background:#e0f2fe;border-color:#38bdf8}
+.mode-tile strong{font-size:13px}
+.mode-tile span{font-size:11.5px;color:var(--muted)}
+
+.qr-drop{
+  border:1.5px dashed var(--line);border-radius:12px;background:var(--field);padding:16px 18px;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.step-list{display:flex;flex-direction:column;gap:10px}
+.step-item{display:flex;gap:12px;align-items:flex-start;background:var(--field);border:1px solid var(--line);border-radius:11px;padding:12px 14px}
+.step-num{width:26px;height:26px;border-radius:50%;background:#38bdf818;color:var(--sky);border:1px solid #38bdf844;font-weight:750;font-size:12.5px;display:grid;place-items:center;flex-shrink:0;line-height:1}
+:root:not([data-theme=dark]) .step-num{background:#e0f2fe;color:#0369a1;border-color:#7dd3fc}
+.step-item strong{display:block;font-size:13px}
+.step-item>div>span{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+
+.tmap-table{width:100%;border-collapse:collapse;font-size:12px}
+.tmap-table th,.tmap-table td{text-align:left;padding:8px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tmap-table tr:last-child td{border-bottom:0}
+.tmap-table th{color:var(--muted);font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.3px}
+.log-pre{
+  background:var(--field);border:1px solid var(--line);border-radius:11px;padding:12px 14px;
+  font:11.5px/1.65 ui-monospace,Consolas,monospace;color:var(--muted);flex:1;min-height:220px;max-height:300px;overflow:auto;margin:0;
+}
+
+.toast{
+  position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--bg);
+  padding:10px 16px;border-radius:10px;font-size:13px;font-weight:600;
+  opacity:0;transform:translateY(8px);transition:opacity 180ms,transform 180ms;pointer-events:none;z-index:50;
+}
+.toast.show{opacity:1;transform:none}
+
+@media(max-width:1024px){.bento-3,.bento-4{grid-template-columns:repeat(2,minmax(0,1fr))}.arch-flow{grid-template-columns:1fr}.arch-link{flex-direction:row;justify-content:center}.arch-track{width:40px}}
+@media(max-width:760px){.sidebar{display:none}main{margin-left:0;padding:0 16px 32px}.bento-2,.bento-3,.bento-4,.mode-grid{grid-template-columns:1fr}}
+
+/* Removed broken mobile sidebar display:none so hamburger drawer works */
+
+/* === URZĄDZENIA v4 BENTO === */
+/* Summary Strip + Filter Bar */
+.summary-strip{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px;
+}
+.mini-stat{
+  background:var(--card-grad);border:1px solid var(--line);border-radius:12px;padding:13px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.mini-stat small{display:block;font-size:11px;color:var(--muted)}
+.mini-stat strong{font-size:22px;font-weight:650;letter-spacing:-.5px}
+
+.toolbar-card{
+  background:var(--card-grad);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:12px;
+}
+.toolbar-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar-row input,.toolbar-row select{
+  padding:9px 12px;border-radius:9px;border:1px solid var(--line);
+  background:var(--field);color:var(--ink);font-size:13px;
+}
+.toolbar-row input{flex:1;min-width:190px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line);background:var(--field);color:var(--muted);
+  padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;
+}
+.chip.active{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+
+/* Device Cards — New Compact + Rich Design */
+.device-list{display:flex;flex-direction:column;gap:12px}
+.dev-card{
+  background:var(--card-grad);border:1px solid var(--line);border-radius:14px;
+  overflow:hidden;transition:border-color .15s;
+}
+.dev-card.open{border-color:#55d47a66}
+.dev-card.offline{opacity:.78}
+
+.dev-header{
+  padding:14px 18px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) auto;
+  gap:14px;align-items:center;cursor:pointer;user-select:none;
+}
+.dev-header:hover{background:#ffffff06}
+.dev-id{display:flex;align-items:center;gap:12px;min-width:0}
+.dev-icon{
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  background:var(--soft);color:var(--accent);border:1px solid var(--line);flex-shrink:0;
+}
+.dev-icon.plug{background:#f59e0b1f;color:#f59e0b;border-color:#f59e0b44}
+.dev-icon.climate{background:#38bdf81f;color:#38bdf8;border-color:#38bdf844}
+.dev-icon.contact{background:#a78bfa1f;color:#a78bfa;border-color:#a78bfa44}
+:root:not([data-theme=dark]) .dev-icon.plug{background:#fef3c7;color:#b45309;border-color:#fcd34d}
+:root:not([data-theme=dark]) .dev-icon.climate{background:#e0f2fe;color:#0369a1;border-color:#7dd3fc}
+:root:not([data-theme=dark]) .dev-icon.contact{background:#ede9fe;color:#6d28d9;border-color:#c4b5fd}
+.dev-card.offline .dev-icon{background:var(--field);color:var(--muted);border-color:var(--line)}
+.dev-title-wrap{min-width:0}
+.dev-name-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dev-name{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+
+
+
+.dev-sub{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:11px}
+
+/* Inline live metrics right on the collapsed card — slightly larger, mobile-safe */
+.dev-metrics{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.metric-chip{
+  background:var(--field);border:1px solid var(--line);border-radius:10px;
+  padding:7px 12px;font-size:13.5px;display:inline-flex;align-items:baseline;gap:6px;
+}
+.metric-chip b{font-weight:700;color:var(--ink);font-size:14px}
+.metric-chip span{color:var(--muted);font-size:11.5px}
+@media(max-width:640px){
+  .metric-chip{padding:5px 9px;font-size:12px;gap:4px}
+  .metric-chip b{font-size:12.5px}
+}
+
+.dev-quick{display:flex;align-items:center;gap:8px}
+/* Compact toggle switch for relays */
+.switch{
+  position:relative;width:44px;height:24px;border-radius:999px;border:1px solid var(--line);
+  background:var(--field);padding:0;transition:background .15s,border-color .15s;
+}
+.switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:var(--muted);transition:transform .15s,background .15s;
+}
+.switch.on{background:var(--accent);border-color:var(--accent)}
+.switch.on::after{transform:translateX(20px);background:#081622}
+.chevron{color:var(--muted);transition:transform .15s}
+.dev-card.open .chevron{transform:rotate(180deg)}
+
+/* Expanded body with clean segmented sub-tabs */
+.dev-body{border-top:1px solid var(--line);background:#00000014;padding:16px 18px}
+:root:not([data-theme=dark]) .dev-body{background:#f4f8fa}
+.subtabs{
+  display:flex;gap:6px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px;flex-wrap:wrap;
+}
+.subtab{
+  border:1px solid transparent;background:transparent;color:var(--muted);
+  padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:600;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.subtab:hover{color:var(--ink);background:var(--field)}
+.subtab.active{background:var(--soft);color:var(--accent);border-color:#55d47a44}
+
+.signal-card{
+  background:var(--field);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin-bottom:14px;
+}
+.signal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.signal-val{display:flex;align-items:baseline;gap:10px}
+.signal-val strong{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.signal-val small{font-size:12px;color:var(--muted)}
+.signal-bar-track{
+  height:12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);
+  overflow:hidden;margin-bottom:12px;
+}
+.signal-bar-fill{height:100%;border-radius:999px;transition:width .25s}
+.signal-meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
+.signal-meta-item{
+  background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 11px;
+}
+.signal-meta-item small{display:block;font-size:10.5px;color:var(--muted)}
+.signal-meta-item b{display:block;font-size:13px;margin-top:2px;font-weight:600}
+
+.diag-table{
+  width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:14px;
+  background:var(--field);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+}
+.diag-table th,.diag-table td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+.diag-table tr:last-child td{border-bottom:0}
+.diag-table th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+
+.rename-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rename-bar input{
+  flex:1;min-width:180px;padding:8px 11px;border-radius:8px;
+  border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:13px;
+}
+
+.ota-box{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;
+}
+.ota-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ota-ver-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px}
+.ota-ver-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ota-ver-card{
+  background:var(--field);border:1px solid var(--line);border-radius:11px;padding:12px 14px;
+}
+.ota-ver-card.highlight{border-color:#f0b85b66;background:#f0b85b12}
+.ota-ver-card.up2date{border-color:#55d47a55;background:var(--soft)}
+.ota-ver-card small{display:block;font-size:11px;color:var(--muted)}
+.ota-ver-card strong{display:block;font-size:24px;font-weight:750;letter-spacing:-.6px;margin-top:3px;font-variant-numeric:tabular-nums}
+.ota-ver-card .sub{font-size:11px;color:var(--muted);margin-top:2px;font-family:ui-monospace,Consolas,monospace}
+.ota-timeline{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.ota-tl-item{
+  display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;
+  background:var(--field);border:1px solid var(--line);font-size:12.5px;color:var(--muted);
+  transition:border-color 160ms ease-out,background 160ms ease-out;
+}
+.ota-tl-item .num{
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;
+  background:var(--surface);border:1px solid var(--line);flex-shrink:0;
+}
+.ota-tl-item.done{border-color:#55d47a44;background:var(--soft);color:var(--ink)}
+.ota-tl-item.done .num{background:var(--accent);color:#081622;border-color:var(--accent)}
+.ota-tl-item.active{border-color:var(--accent);color:var(--ink)}
+.ota-tl-item.active .num{border-color:var(--accent);color:var(--accent)}
+.ota-actions-v4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:auto}
+.ota-actions-v4 .btn{min-height:42px;font-size:13px;border-radius:10px}
+.ota-actions-v4 .btn.span-2{grid-column:1/-1}
+@media(max-width:520px){.ota-ver-grid,.ota-actions-v4{grid-template-columns:1fr}}
+.ota-step{
+  background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+  display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);
+  transition:border-color 180ms ease-out,background 180ms ease-out;
+}
+.ota-step .num{
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;
+  background:var(--surface);border:1px solid var(--line);flex-shrink:0;font-variant-numeric:tabular-nums;
+}
+.ota-step.done{border-color:#55d47a55;background:var(--soft);color:var(--accent)}
+.ota-step.done .num{background:var(--accent);color:#081622;border-color:var(--accent)}
+.ota-step.active{border-color:var(--accent);color:var(--ink)}
+.ota-step.active .num{border-color:var(--accent);color:var(--accent)}
+.progress-wrap{margin:12px 0;font-variant-numeric:tabular-nums}
+.progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.progress-track{height:10px;border-radius:999px;background:var(--field);border:1px solid var(--line);overflow:hidden}
+.progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#29a857,#55d47a);transition:width 240ms cubic-bezier(.23,1,.32,1)}
+.ota-log{
+  font-size:12.5px;color:var(--muted);white-space:pre-line;line-height:1.55;
+  background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+  font-variant-numeric:tabular-nums;
+}
+
+.adv-section{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px;
+}
+.adv-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.adv-head h3{font-size:14px;font-weight:650}
+.ep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:14px}
+.ep-card{
+  background:var(--field);border:1px solid var(--line);border-radius:11px;padding:11px 13px;
+}
+.ep-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.ep-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-family:ui-monospace,Consolas,monospace}
+.cluster-chips{display:flex;gap:5px;flex-wrap:wrap}
+.c-chip{
+  font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink);
+}
+.c-chip.pwr{border-color:#f59e0b55;color:#f59e0b}
+.c-chip.cli{border-color:#38bdf855;color:#38bdf8}
+.c-chip.sys{color:var(--muted)}
+.replace-flow{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;
+  background:var(--field);border:1px solid var(--line);border-radius:11px;padding:12px;margin:10px 0 12px;
+}
+.replace-arrow{color:var(--accent);font-weight:700;font-size:16px;text-align:center}
+.replace-target{
+  padding:8px 11px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;
+}
+.danger-zone{
+  background:#ff9d9d0d;border:1px solid #ff9d9d33;border-radius:12px;padding:12px 15px;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+}
+
+
+
+.bento-head h3{font-size:13.5px;font-weight:650;letter-spacing:-.2px}
+.sig-hero{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.sig-hero-left{display:flex;align-items:center;gap:14px}
+.sig-bars{display:flex;align-items:flex-end;gap:4px;height:32px;padding:4px 0}
+.sig-bars i{display:block;width:6px;border-radius:3px;background:var(--line);transition:background 180ms ease-out}
+.sig-bars i:nth-child(1){height:8px}
+.sig-bars i:nth-child(2){height:14px}
+.sig-bars i:nth-child(3){height:20px}
+.sig-bars i:nth-child(4){height:26px}
+.sig-bars i:nth-child(5){height:32px}
+.sig-bars.q3 i{background:var(--accent)}
+.sig-bars.q2 i:nth-child(-n+3){background:var(--amber)}
+.sig-bars.q1 i:nth-child(-n+1){background:var(--red)}
+.sig-dbm{font-size:28px;font-weight:750;letter-spacing:-.8px;line-height:1;font-variant-numeric:tabular-nums}
+.sig-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.route-pill{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12px;
+}
+.route-node{font-weight:650;color:var(--ink);padding:2px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line)}
+.route-line{color:var(--accent);font-weight:700;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.device-link-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px}
+.sig-hero-left{min-width:0}
+.sig-bars{flex:none}
+.sig-dbm{white-space:nowrap}
+.route-hop{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+.route-line{flex:none;white-space:nowrap}
+.route-node{min-width:0;overflow-wrap:anywhere}
+@media(max-width:860px){.device-link-grid{grid-template-columns:minmax(0,1fr)}}
+
+
+.kv-item{background:var(--field);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.kv-item small{display:block;font-size:10.5px;color:var(--muted)}
+.kv-item b{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:2px;font-weight:600;font-variant-numeric:tabular-nums}
+.supla-rows{display:flex;flex-direction:column;gap:7px}
+.supla-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 11px;
+}
+.supla-row-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.supla-row-right{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rename-inline{
+  margin-top:auto;padding-top:11px;border-top:1px dashed var(--line);
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+}
+.rename-inline input{
+  flex:1;min-width:150px;padding:7px 10px;border-radius:8px;
+  border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:13px;
+}
+@media(max-width:860px){}
+@media(max-width:640px){
+  .ota-stepper{grid-template-columns:1fr}
+  .replace-flow{grid-template-columns:1fr}
+  .replace-arrow{transform:rotate(90deg)}
+}
+
+.toast{
+  position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--bg);
+  padding:11px 16px;border-radius:10px;font-size:13px;font-weight:500;
+  box-shadow:0 8px 28px #0005;z-index:50;opacity:0;transform:translateY(8px);
+  transition:opacity .18s,transform .18s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:none}
+
+@media(max-width:960px){
+  .dev-header{grid-template-columns:1fr auto}
+  .dev-metrics{grid-column:1 / -1}
+  .summary-strip{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:760px){
+  main{margin-left:0;padding:0 16px 32px}
+}
+
+
+/* === MOTYW STANDARDOWY (0.3.10) vs BENTO v6 === */
+:root[data-skin=classic]{
+  --bg:#eef4f7;--surface:#ffffff;--surface-2:#f6fafc;--ink:#142634;--muted:#5c6e7a;--line:#cdd9e2;
+  --accent:#1f8a48;--soft:#dff3e6;--field:#f7fafc;--red:#c0392b;--amber:#b47412;--sky:#1f8a48;--violet:#1f8a48;
+  --card-grad:linear-gradient(145deg,#ffffff,#f4f8fa);
+  --shadow:0 1px 2px #0a19260a,0 4px 12px #0a192608;
+}
+:root[data-skin=classic] body{background:radial-gradient(ellipse 75% 45% at 60% 0%,#ffffff 0,#eef4f7 62%)!important;color:#142634}
+:root[data-skin=classic] .sidebar{background:linear-gradient(180deg,#fcfdfe,#f1f6f9)!important;border-right:1px solid #cdd9e2}
+:root[data-skin=classic] .nav button.active{background:#dff3e6!important;color:#155f32!important;border-color:#9fd8b4!important}
+:root[data-skin=classic] .ico-badge{background:#dff3e6!important;color:#1f8a48!important;border-color:#a7dfc0!important}
+:root[data-skin=classic] .pill.ok{background:#dff3e6!important;color:#155f32!important;border-color:#9fd8b4!important}
+:root[data-skin=classic] .mode-tile.active{background:#dff3e6!important;border-color:#1f8a48!important}
+:root[data-skin=classic] .step-num{background:#dff3e6!important;color:#155f32!important;border-color:#9fd8b4!important}
+:root[data-skin=classic] .meter>span,:root[data-skin=classic] .ota-prog-fill{background:linear-gradient(90deg,#1f8a48,#42b96c)!important}
+:root[data-skin=classic] .arch-node.gw{border-color:#84cfa0!important;background:linear-gradient(145deg,#effbf0,#ffffff)!important}
+:root[data-skin=classic] .bento-card,:root[data-skin=classic] .stat-card{border-radius:12px}
+:root[data-skin=classic] .subtab.active,:root[data-skin=classic] .chip.active{background:#dff3e6;color:#155f32;border-color:#1f8a48}
+:root[data-skin=bento]{
+  --card-grad:linear-gradient(145deg,#142839eb,#0a1926ed);
+}
+:root[data-skin=bento] .subtab.active,:root[data-skin=bento] .chip.active{background:#38bdf818;color:#38bdf8;border-color:#38bdf844}
+:root[data-skin=bento] .dev-card.open{border-color:#38bdf866}
+.dev-bento-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:stretch}
+@media(max-width:860px){.dev-bento-2{grid-template-columns:1fr}}
+
+
+.dev-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.dev-mini{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:13px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.dev-mini small{display:block;font-size:11px;color:var(--muted)}
+.dev-mini strong{font-size:22px;font-weight:650;letter-spacing:-.5px}
+.dev-toolbar-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:12px}
+.dev-toolbar-card .toolbar{margin:0}
+.dev-chips{display:flex;gap:7px;flex-wrap:wrap;margin:0}
+.dev-chip{border:1px solid var(--line);background:var(--field);color:var(--muted);padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;cursor:pointer}
+.dev-chip.active{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+#devices{display:flex;flex-direction:column;gap:12px}
+.dev-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;transition:border-color .15s}
+.dev-card.open{border-color:#55d47a66}
+.dev-card.offline{opacity:.82}
+.dev-header{padding:14px 18px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.45fr) auto;gap:14px;align-items:center;cursor:pointer;user-select:none}
+.dev-header:hover{background:#ffffff06}
+.dev-id{display:flex;align-items:center;gap:12px;min-width:0}
+.dev-icon{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--accent);border:1px solid var(--line);flex-shrink:0}
+.dev-icon.plug{background:#f59e0b1f;color:#f59e0b;border-color:#f59e0b44}
+.dev-icon.climate{background:#38bdf81f;color:#38bdf8;border-color:#38bdf844}
+.dev-icon.contact{background:#a78bfa1f;color:#a78bfa;border-color:#a78bfa44}
+:root:not([data-theme=dark]) .dev-icon.plug{background:#fef3c7;color:#b45309;border-color:#fcd34d}
+:root:not([data-theme=dark]) .dev-icon.climate{background:#e0f2fe;color:#0369a1;border-color:#7dd3fc}
+:root:not([data-theme=dark]) .dev-icon.contact{background:#ede9fe;color:#6d28d9;border-color:#c4b5fd}
+.dev-icon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dev-card.offline .dev-icon{background:var(--field);color:var(--muted);border-color:var(--line)}
+.dev-title-wrap{min-width:0}
+.dev-name-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dev-title{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.dev-sub{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.dev-mono{font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.dev-pill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--field);border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.dev-pill.ok{background:var(--soft);color:var(--accent);border-color:#55d47a44}
+.dev-pill.err{background:#ff9d9d1a;color:var(--red);border-color:#ff9d9d44}
+.dev-metrics{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.metric-chip{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:7px 12px;font-size:13.5px;display:inline-flex;align-items:baseline;gap:6px}
+.metric-chip b{font-weight:700;color:var(--ink);font-size:14px}
+.metric-chip span{color:var(--muted);font-size:11.5px}
+@media(max-width:640px){.metric-chip{padding:5px 9px;font-size:12px;gap:4px}.metric-chip b{font-size:12.5px}}
+.dev-quick{display:flex;align-items:center;gap:8px}
+.dev-switch{position:relative;width:44px;height:24px;border-radius:999px;border:1px solid var(--line);background:var(--field);padding:0;cursor:pointer;transition:background .15s,border-color .15s;flex-shrink:0}
+.dev-switch::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform .15s,background .15s}
+.dev-switch.on{background:var(--accent);border-color:var(--accent)}
+.dev-switch.on::after{transform:translateX(20px);background:#081622}
+.dev-switch:disabled{opacity:.45;cursor:not-allowed}
+.dev-chevron{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s;flex-shrink:0}
+.dev-card.open .dev-chevron{transform:rotate(180deg)}
+.dev-body{border-top:1px solid var(--line);background:var(--field);padding:16px 18px}
+.dev-subtabs{display:flex;gap:6px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px;flex-wrap:wrap}
+.dev-subtab{border:1px solid transparent;background:transparent;color:var(--muted);padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer}
+.dev-subtab:hover{color:var(--ink);background:var(--surface)}
+.dev-subtab.active{background:var(--soft);color:var(--accent);border-color:#55d47a44}
+.dev-rename-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.dev-rename-bar input{flex:1;min-width:180px;margin:0}
+
+
+
+.bento-head h3{font-size:13.5px;font-weight:650;margin:0;letter-spacing:-.2px}
+
+
+.kv-item{background:var(--field);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.kv-item small{display:block;font-size:10.5px;color:var(--muted)}
+.kv-item b{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:2px;font-weight:600;font-variant-numeric:tabular-nums}
+.supla-rows{display:flex;flex-direction:column;gap:7px}
+.supla-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+.supla-row-left{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:12.5px}
+.supla-row-right{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.diag-relay-inline{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.diag-relay-inline .relay-button{min-height:28px;padding:4px 9px;font-size:12px}
+.diag-relay-inline .relay-feedback{font-size:11px;color:var(--muted)}
+@media(max-width:860px){}
+.dev-danger-zone{background:#ff9d9d0d;border:1px solid #ff9d9d33;border-radius:12px;padding:12px 15px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px}
+.matter-capabilities{margin:0;padding:0;border:0;background:transparent}
+.matter-capabilities>summary{display:none}
+.ota-ver-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ota-ver-card{background:var(--field);border:1px solid var(--line);border-radius:11px;padding:11px 13px}
+.ota-ver-card.highlight{border-color:#f0b85b66;background:#f0b85b12}
+.ota-ver-card.up2date{border-color:#55d47a55;background:var(--soft)}
+.ota-ver-card small{display:block;font-size:11px;color:var(--muted)}
+.ota-ver-card strong{display:block;font-size:21px;font-weight:750;letter-spacing:-.5px;margin-top:3px;font-variant-numeric:tabular-nums}
+.ota-timeline{display:flex;flex-direction:column;gap:7px}
+.ota-step{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 11px;display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--muted)}
+.ota-step .num{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:var(--surface);border:1px solid var(--line);flex-shrink:0}
+.ota-step.done{border-color:#55d47a55;background:var(--soft);color:var(--ink)}
+.ota-step.done .num{background:var(--accent);color:#081622;border-color:var(--accent)}
+.ota-step.active{border-color:var(--accent);color:var(--ink)}
+.ota-step.active .num{border-color:var(--accent);color:var(--accent)}
+.ota-actions-v4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
+.ota-actions-v4 .btn{min-height:40px;font-size:13px;border-radius:10px;width:100%}
+.ota-actions-v4 .btn.span-2{grid-column:1/-1}
+.ota-log{font-size:12.5px;color:var(--muted);white-space:pre-wrap;line-height:1.5;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-variant-numeric:tabular-nums}
+.ep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:10px 0 12px}
+.ep-card{background:var(--field);border:1px solid var(--line);border-radius:11px;padding:10px 12px}
+.ep-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:7px}
+.ep-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-family:ui-monospace,Consolas,monospace}
+.cluster-chips{display:flex;gap:5px;flex-wrap:wrap}
+.c-chip{font-size:11px;font-weight:600;padding:3px 7px;border-radius:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.c-chip.pwr{border-color:#f59e0b55;color:#f59e0b}
+.c-chip.cli{border-color:#38bdf855;color:#38bdf8}
+.c-chip.sys{color:var(--muted)}
+.replace-flow{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;background:var(--field);border:1px solid var(--line);border-radius:11px;padding:11px;margin:10px 0 12px}
+.replace-arrow{color:var(--accent);font-weight:700;font-size:16px;text-align:center}
+.replace-target{padding:8px 11px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;font-weight:600}
+.btn:active:not(:disabled){transform:scale(.97)}
+@media(max-width:640px){.ota-stepper,.replace-flow{grid-template-columns:1fr}.replace-arrow{transform:rotate(90deg)}}
+.matter-replace-box{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+
+/* Login dialog, toast, mobile menu & real app.js helpers for index-v6.html */
+[hidden]{display:none!important}
+#panel-login{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(7,19,30,.92);backdrop-filter:blur(8px)}
+#panel-login-form{width:100%;max-width:410px;background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:28px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:12px}
+.login-brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:750;margin-bottom:4px}
+.login-password{display:flex;gap:8px;align-items:center}
+.login-password input{flex:1}
+.msg{font-size:12.5px;min-height:18px;color:var(--muted)}
+.msg.ok{color:var(--accent)}
+.msg.err{color:var(--red)}
+.small{font-size:12px;color:var(--muted)}
+.muted{color:var(--muted)}
+.mobile-menu-toggle,.mobile-menu-close,.mobile-menu-backdrop{display:none}
+.topbar-brand{display:none}
+.theme-select{width:auto;height:34px;padding:0 10px;font-size:12.5px}
+.badge{font-size:11px;font-weight:600;padding:4px 10px;border-radius:999px;background:var(--field);border:1px solid var(--line);color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.gateway-diagnostics{display:block}
+.thread-map-svg{width:100%;height:auto;display:block;background:var(--field);border:1px solid var(--line);border-radius:12px;margin:0}
+#backup-preview,#mqtt-status{background:var(--field);border:1px solid var(--line);border-radius:11px;padding:12px 14px;font:11.5px/1.65 ui-monospace,Consolas,monospace;color:var(--muted);flex:1;min-height:220px;max-height:300px;overflow:auto;margin:0;white-space:pre-wrap;word-break:break-word}
+#backup-preview,#mqtt-status{min-height:0;max-height:180px}
+#backup-preview:empty,#mqtt-status:empty,#matter-discovery-result:empty{display:none}
+#matter-ep-grid:not([hidden])+#matter-discovery-result,#matter-proposal:empty,#matter-replace-msg:empty{display:none}
+.btn:disabled{opacity:.42!important;cursor:not-allowed;filter:grayscale(.4);box-shadow:none!important}
+.btn.ghost{background:transparent}
+.dot.off{background:var(--red);box-shadow:0 0 0 3px #ff949426}
+.dev-pill.warn{background:#f0b85b1c;color:var(--amber);border-color:#f0b85b55}
+.dev-header{grid-template-columns:minmax(0,1.25fr) minmax(0,1.45fr) auto}
+.dev-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;gap:8px}
+#matter-ep-bind-details{border:1px solid var(--line);border-radius:10px;background:var(--field);padding:8px 11px;font-size:12px}
+#matter-ep-bind-details:not(:has(>div:not([hidden]))){display:none}
+#matter-ep-bind-details>summary{cursor:pointer;font-weight:600;color:var(--muted);user-select:none}
+#matter-merge-box,#matter-meter-box{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+#matter-merge-box .inline,#matter-meter-box .inline{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+#matter-merge-box input[type=checkbox],#matter-meter-box input[type=checkbox]{width:16px;height:16px;flex-shrink:0}
+@media(min-width:1025px){.dev-metrics{flex-wrap:nowrap!important}.metric-chip{padding:7px 11px!important;font-size:13px!important}}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar input{width:auto!important;flex:1;min-width:190px;height:38px}
+.toolbar select{width:auto!important;height:38px}
+.dev-body:not(:has(#matter-capabilities)) .scan-dev,.dev-body:not(:has(#matter-capabilities)) .dev-danger-zone{display:none}
+.ep-grid,#matter-ep-grid{display:flex!important;flex-direction:column!important;gap:7px!important;margin:0!important}
+.matter-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:auto!important}
+#matter-danger-slot{margin-top:auto}
+#matter-danger-slot .dev-danger-zone{margin-top:0}
+.ota-ver-card strong{font-size:23px;white-space:nowrap}
+.supla-rename-host{margin-top:auto}
+.supla-rename-host:empty{display:none}
+.supla-rename-host .dev-rename-bar{flex-wrap:nowrap}
+.supla-rename-host .dev-rename-bar input{min-width:0}
+.replace-flow{margin:0!important;padding:12px!important}
+.replace-flow select{width:100%;height:36px;padding:0 10px;font-size:12.5px;background:var(--surface);border-radius:8px}
+.replace-target{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;height:36px;display:flex;align-items:center;gap:5px}
+#matter-capabilities{border:0!important;padding:0!important;margin:0!important;background:transparent!important}
+#matter-capabilities>summary{display:none}
+#matter-advanced-grid{margin-bottom:0!important}
+#matter-advanced-grid:not(:has(> :not([hidden]))){display:none}
+#matter-section-discovery{margin-bottom:0!important}
+#scan-preview{max-width:100%;max-height:180px;border-radius:10px;display:none}
+#scan-preview[src]{display:block}
+.steps{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;counter-reset:st}
+.steps li{counter-increment:st;position:relative;padding:12px 14px 12px 50px;background:var(--field);border:1px solid var(--line);border-radius:11px;font-size:12.5px;color:var(--muted)}
+.steps li:before{content:counter(st);position:absolute;left:12px;top:12px;width:26px;height:26px;border-radius:50%;background:#38bdf818;color:var(--sky);border:1px solid #38bdf844;font-weight:750;font-size:12.5px;display:grid;place-items:center}
+.steps li strong{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+#update-progress{width:100%;height:8px;accent-color:var(--sky)}
+/* Match demo-panel-urzadzen-v4 emerald green accents inside #tab-devices */
+#tab-devices .dev-chip.active,#tab-devices .dev-subtab.active{background:var(--soft);color:var(--accent);border-color:#55d47a44}
+#tab-devices .dev-card.open{border-color:#55d47a66}
+#tab-devices .dev-pill.ok{background:var(--soft);color:var(--accent);border-color:#55d47a44}
+@media(max-width:1100px){
+  .bento-3,.bento-4,.bento-kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dev-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:960px){
+  .dev-header{grid-template-columns:1fr auto}
+  .dev-metrics{grid-column:1/-1;flex-wrap:wrap}
+}
+@media(max-width:900px){
+  .sidebar{display:flex;transform:translateX(-100%);transition:transform .2s;width:248px;z-index:60}
+  :root[data-nav-open=true] .sidebar{transform:none}
+  .mobile-menu-toggle{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink)}
+  .mobile-menu-close{display:grid;place-items:center;position:absolute;right:12px;top:12px;width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink)}
+  .mobile-menu-backdrop:not([hidden]){display:block;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.55);border:0}
+  main{margin-left:0;padding:0 16px 32px;max-width:100%;overflow-x:hidden}
+  .gateway-diagnostics,.gateway-diagnostics>section:last-child:nth-child(odd) dl,.bento-2{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .topbar{flex-wrap:wrap;height:auto;padding:12px 0}
+  .top-actions{width:100%;justify-content:space-between}
+  .bento-3,.bento-4,.bento-kpi-strip,.mode-grid,.ota-ver-grid,.ota-actions-v4,.replace-flow{grid-template-columns:1fr}
+  .dev-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .replace-arrow{transform:rotate(90deg)}
+  .toolbar input{flex:1 1 100%;width:100%!important;min-width:0}
+  .toolbar select,.toolbar .btn{flex:1 1 auto}
+  .dev-sub{white-space:normal}
+}
+
+
+/* Live settings and Thread data in the v6 layout. */
+#supla-state{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.tab [role=status].msg:empty,#backup-result:empty,#update-status:empty,#cloud-map-result:empty,#tab-settings #wifi-networks:empty,#thread-channel-state:empty{display:none}
+.tab :is(.field,.row-inline) :is(input,select,textarea){min-width:0}
+#tab-settings .row-inline button{flex:none}
+#tab-settings .field .msg:not(:empty){margin-top:4px}
+#diag-log-card .log-pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#thread-map-svg text{pointer-events:none}
+#thread-map-card:has(#thread-map-svg:not([hidden])) #thread-map-status:not([data-attention]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#tab-status .conn-left{min-width:0}
+#tab-status .conn-left small{overflow-wrap:anywhere}
+#tab-status .conn-row>.pill{flex-shrink:0;max-width:52%;white-space:normal;text-align:center}
+#tab-status .dl-row b{min-width:0;overflow-wrap:anywhere}
+
+#thread-map-table-wrap{max-width:100%;overflow:auto}
+#thread-map-status:empty{display:none}
+</style>
+
+<style id="devices-reference-v4">
+@scope (#tab-devices) {
+:root{
+  --bg:#eef4f7;--surface:#ffffff;--ink:#172a38;--muted:#5d6e79;--line:#c8d5dd;
+  --accent:#218a49;--soft:#dff2e5;--field:#f8fbfc;--red:#b34646;--amber:#b47412;
+  --card-grad:linear-gradient(145deg,#fff,#f4f8fa);
+}
+:root[data-theme=dark]{
+  --bg:#081622;--surface:#102131;--ink:#f4f7fb;--muted:#aeb9c7;--line:#294052;
+  --accent:#55d47a;--soft:#133b2c;--field:#0b1a27;--red:#ff9d9d;--amber:#f0b85b;
+  --card-grad:linear-gradient(145deg,#142839eb,#0a1926ed);
+}
+*{box-sizing:border-box}
+body{
+  margin:0;color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif;
+  background:radial-gradient(circle at 58% 6%,#14233d 0,#0a1926 35%,#07131e 100%);
+  background-attachment:fixed;min-height:100vh;
+}
+:root:not([data-theme=dark]) body{
+  background:radial-gradient(circle at 58% 4%,#fff 0,#eef4f7 42%,#e5edf1 100%);
+}
+button,input,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+[hidden]{display:none!important}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+h1,h2,h3,p{margin:0}
+h1{font-size:30px;letter-spacing:-.8px;font-weight:650}
+p{color:var(--muted)}
+
+/* Sidebar + Layout matching real Matter2Supla */
+.sidebar{
+  position:fixed;inset:0 auto 0 0;width:220px;padding:28px 18px;z-index:20;
+  display:flex;flex-direction:column;border-right:1px solid var(--line);
+  background:linear-gradient(#051622fa,#071825f5);
+}
+:root:not([data-theme=dark]) .sidebar{background:linear-gradient(#fbfdfe,#f0f5f7)}
+.brand{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:750;letter-spacing:-.6px}
+.brand-mark{
+  width:36px;height:36px;border-radius:10px;display:grid;place-items:center;
+  background:#133b2c;color:#71df90;border:1px solid #294f3b;font-weight:800;font-size:16px;
+}
+.brand small{display:block;font-size:9px;letter-spacing:1.5px;color:var(--muted);font-weight:500}
+.menu-label{margin:34px 10px 10px;font-size:10px;font-weight:700;letter-spacing:1.8px;color:var(--muted);text-transform:uppercase}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav button{
+  display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border:0;border-radius:10px;
+  background:transparent;color:var(--muted);text-align:left;font-size:14px;
+}
+.nav button.active{background:linear-gradient(90deg,#133b2c,#12332d);color:#71df90;font-weight:650}
+:root:not([data-theme=dark]) .nav button.active{background:linear-gradient(90deg,#ccebd7,#dff2e5);color:#155f32}
+.sidebar-footer{margin-top:auto;border:1px solid var(--line);padding:13px;border-radius:12px;font-size:12px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;background:var(--muted)}
+.dot.live{background:var(--accent);box-shadow:0 0 0 3px #55d47a22}
+.dot.off{background:var(--red);box-shadow:0 0 0 3px #ff9d9d22}
+
+main{margin-left:220px;padding:0 38px 40px;max-width:1360px}
+.topbar{
+  min-height:76px;display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid var(--line);margin-bottom:24px;gap:12px;
+}
+.breadcrumb{font-size:13px;color:var(--muted)}
+.breadcrumb strong{color:var(--ink);font-weight:600;margin-left:6px}
+.top-actions{display:flex;align-items:center;gap:10px}
+.demo-pill{
+  font-size:11px;font-weight:600;padding:5px 11px;border-radius:20px;
+  background:var(--soft);color:var(--accent);border:1px solid var(--line);
+}
+
+.page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-heading p{font-size:14px;margin-top:4px}
+
+.btn{
+  border:1px solid var(--line);background:var(--field);color:var(--ink);
+  padding:8px 14px;border-radius:9px;font-size:13px;font-weight:600;
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;
+  transition:transform 140ms cubic-bezier(.23,1,.32,1),filter 140ms ease-out,border-color 140ms ease-out,background 140ms ease-out;
+}
+.btn:hover:not(:disabled){filter:brightness(1.08);border-color:var(--accent)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.primary{
+  background:linear-gradient(#369d55,#1f8c4a);border-color:#3ecb69;color:#fff;
+  box-shadow:0 3px 10px #0003;
+}
+.btn.sm{padding:6px 11px;min-height:31px;font-size:12px}
+.btn.danger{color:var(--red);border-color:#ff9d9d44}
+.btn.ghost{background:transparent}
+
+/* Summary Strip + Filter Bar */
+.summary-strip{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px;
+}
+.mini-stat{
+  background:var(--card-grad);border:1px solid var(--line);border-radius:12px;padding:13px 16px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.mini-stat small{display:block;font-size:11px;color:var(--muted)}
+.mini-stat strong{font-size:22px;font-weight:650;letter-spacing:-.5px}
+
+.toolbar-card{
+  background:var(--card-grad);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;margin-bottom:16px;display:flex;flex-direction:column;gap:12px;
+}
+.toolbar-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toolbar-row input,.toolbar-row select{
+  padding:9px 12px;border-radius:9px;border:1px solid var(--line);
+  background:var(--field);color:var(--ink);font-size:13px;
+}
+.toolbar-row input{flex:1;min-width:190px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{
+  border:1px solid var(--line);background:var(--field);color:var(--muted);
+  padding:5px 12px;border-radius:20px;font-size:12px;font-weight:600;
+}
+.chip.active{background:var(--soft);color:var(--accent);border-color:var(--accent)}
+
+/* Device Cards — New Compact + Rich Design */
+.device-list{display:flex;flex-direction:column;gap:12px}
+.dev-card{
+  background:var(--card-grad);border:1px solid var(--line);border-radius:14px;
+  overflow:hidden;transition:border-color .15s;
+}
+.dev-card.open{border-color:#55d47a66}
+.dev-card.offline{opacity:.78}
+
+.dev-header{
+  padding:14px 18px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1.4fr) auto;
+  gap:14px;align-items:center;cursor:pointer;user-select:none;
+}
+.dev-header:hover{background:#ffffff06}
+.dev-id{display:flex;align-items:center;gap:12px;min-width:0}
+.dev-icon{
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;
+  background:var(--soft);color:var(--accent);border:1px solid var(--line);flex-shrink:0;
+}
+.dev-icon.plug{background:#f59e0b1f;color:#f59e0b;border-color:#f59e0b44}
+.dev-icon.climate{background:#38bdf81f;color:#38bdf8;border-color:#38bdf844}
+.dev-icon.contact{background:#a78bfa1f;color:#a78bfa;border-color:#a78bfa44}
+:root:not([data-theme=dark]) .dev-icon.plug{background:#fef3c7;color:#b45309;border-color:#fcd34d}
+:root:not([data-theme=dark]) .dev-icon.climate{background:#e0f2fe;color:#0369a1;border-color:#7dd3fc}
+:root:not([data-theme=dark]) .dev-icon.contact{background:#ede9fe;color:#6d28d9;border-color:#c4b5fd}
+.dev-card.offline .dev-icon{background:var(--field);color:var(--muted);border-color:var(--line)}
+.dev-title-wrap{min-width:0}
+.dev-name-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.dev-name{font-size:15px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill{
+  font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;
+  background:var(--field);border:1px solid var(--line);color:var(--muted);white-space:nowrap;
+}
+.pill.ok{background:var(--soft);color:var(--accent);border-color:#55d47a44}
+.pill.warn{background:#f0b85b1f;color:var(--amber);border-color:#f0b85b55}
+.pill.err{background:#ff9d9d1a;color:var(--red);border-color:#ff9d9d44}
+.dev-sub{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:11px}
+
+/* Inline live metrics right on the collapsed card — slightly larger, mobile-safe */
+.dev-metrics{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.metric-chip{
+  background:var(--field);border:1px solid var(--line);border-radius:10px;
+  padding:7px 12px;font-size:13.5px;display:inline-flex;align-items:baseline;gap:6px;
+}
+.metric-chip b{font-weight:700;color:var(--ink);font-size:14px}
+.metric-chip span{color:var(--muted);font-size:11.5px}
+@media(max-width:640px){
+  .metric-chip{padding:5px 9px;font-size:12px;gap:4px}
+  .metric-chip b{font-size:12.5px}
+}
+
+.dev-quick{display:flex;align-items:center;gap:8px}
+/* Compact toggle switch for relays */
+.switch{
+  position:relative;width:44px;height:24px;border-radius:999px;border:1px solid var(--line);
+  background:var(--field);padding:0;transition:background .15s,border-color .15s;
+}
+.switch::after{
+  content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;
+  background:var(--muted);transition:transform .15s,background .15s;
+}
+.switch.on{background:var(--accent);border-color:var(--accent)}
+.switch.on::after{transform:translateX(20px);background:#081622}
+.chevron{color:var(--muted);transition:transform .15s}
+.dev-card.open .chevron{transform:rotate(180deg)}
+
+/* Expanded body with clean segmented sub-tabs */
+.dev-body{border-top:1px solid var(--line);background:#00000014;padding:16px 18px}
+:root:not([data-theme=dark]) .dev-body{background:#f4f8fa}
+.subtabs{
+  display:flex;gap:6px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px;flex-wrap:wrap;
+}
+.subtab{
+  border:1px solid transparent;background:transparent;color:var(--muted);
+  padding:6px 12px;border-radius:8px;font-size:12.5px;font-weight:600;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.subtab:hover{color:var(--ink);background:var(--field)}
+.subtab.active{background:var(--soft);color:var(--accent);border-color:#55d47a44}
+
+.signal-card{
+  background:var(--field);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin-bottom:14px;
+}
+.signal-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.signal-val{display:flex;align-items:baseline;gap:10px}
+.signal-val strong{font-size:24px;font-weight:700;letter-spacing:-.5px}
+.signal-val small{font-size:12px;color:var(--muted)}
+.signal-bar-track{
+  height:12px;border-radius:999px;background:var(--surface);border:1px solid var(--line);
+  overflow:hidden;margin-bottom:12px;
+}
+.signal-bar-fill{height:100%;border-radius:999px;transition:width .25s}
+.signal-meta{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px}
+.signal-meta-item{
+  background:var(--surface);border:1px solid var(--line);border-radius:9px;padding:8px 11px;
+}
+.signal-meta-item small{display:block;font-size:10.5px;color:var(--muted)}
+.signal-meta-item b{display:block;font-size:13px;margin-top:2px;font-weight:600}
+
+.diag-table{
+  width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:14px;
+  background:var(--field);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+}
+.diag-table th,.diag-table td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line)}
+.diag-table tr:last-child td{border-bottom:0}
+.diag-table th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+
+.rename-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.rename-bar input{
+  flex:1;min-width:180px;padding:8px 11px;border-radius:8px;
+  border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:13px;
+}
+
+.ota-box{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;
+}
+.ota-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.ota-ver-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:5px}
+.ota-ver-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ota-ver-card{
+  background:var(--field);border:1px solid var(--line);border-radius:11px;padding:12px 14px;
+}
+.ota-ver-card.highlight{border-color:#f0b85b66;background:#f0b85b12}
+.ota-ver-card.up2date{border-color:#55d47a55;background:var(--soft)}
+.ota-ver-card small{display:block;font-size:11px;color:var(--muted)}
+.ota-ver-card strong{display:block;font-size:24px;font-weight:750;letter-spacing:-.6px;margin-top:3px;font-variant-numeric:tabular-nums}
+.ota-ver-card .sub{font-size:11px;color:var(--muted);margin-top:2px;font-family:ui-monospace,Consolas,monospace}
+.ota-timeline{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.ota-tl-item{
+  display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;
+  background:var(--field);border:1px solid var(--line);font-size:12.5px;color:var(--muted);
+  transition:border-color 160ms ease-out,background 160ms ease-out;
+}
+.ota-tl-item .num{
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;
+  background:var(--surface);border:1px solid var(--line);flex-shrink:0;
+}
+.ota-tl-item.done{border-color:#55d47a44;background:var(--soft);color:var(--ink)}
+.ota-tl-item.done .num{background:var(--accent);color:#081622;border-color:var(--accent)}
+.ota-tl-item.active{border-color:var(--accent);color:var(--ink)}
+.ota-tl-item.active .num{border-color:var(--accent);color:var(--accent)}
+.ota-actions-v4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:auto}
+.ota-actions-v4 .btn{min-height:42px;font-size:13px;border-radius:10px}
+.ota-actions-v4 .btn.span-2{grid-column:1/-1}
+@media(max-width:520px){.ota-ver-grid,.ota-actions-v4{grid-template-columns:1fr}}
+.ota-step{
+  background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+  display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);
+  transition:border-color 180ms ease-out,background 180ms ease-out;
+}
+.ota-step .num{
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;
+  background:var(--surface);border:1px solid var(--line);flex-shrink:0;font-variant-numeric:tabular-nums;
+}
+.ota-step.done{border-color:#55d47a55;background:var(--soft);color:var(--accent)}
+.ota-step.done .num{background:var(--accent);color:#081622;border-color:var(--accent)}
+.ota-step.active{border-color:var(--accent);color:var(--ink)}
+.ota-step.active .num{border-color:var(--accent);color:var(--accent)}
+.progress-wrap{margin:12px 0;font-variant-numeric:tabular-nums}
+.progress-meta{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:6px}
+.progress-track{height:10px;border-radius:999px;background:var(--field);border:1px solid var(--line);overflow:hidden}
+.progress-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,#29a857,#55d47a);transition:width 240ms cubic-bezier(.23,1,.32,1)}
+.ota-log{
+  font-size:12.5px;color:var(--muted);white-space:pre-line;line-height:1.55;
+  background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+  font-variant-numeric:tabular-nums;
+}
+
+.adv-section{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin-bottom:12px;
+}
+.adv-head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.adv-head h3{font-size:14px;font-weight:650}
+.ep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:14px}
+.ep-card{
+  background:var(--field);border:1px solid var(--line);border-radius:11px;padding:11px 13px;
+}
+.ep-top{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.ep-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line);font-family:ui-monospace,Consolas,monospace}
+.cluster-chips{display:flex;gap:5px;flex-wrap:wrap}
+.c-chip{
+  font-size:11px;font-weight:600;padding:3px 8px;border-radius:6px;
+  background:var(--surface);border:1px solid var(--line);color:var(--ink);
+}
+.c-chip.pwr{border-color:#f59e0b55;color:#f59e0b}
+.c-chip.cli{border-color:#38bdf855;color:#38bdf8}
+.c-chip.sys{color:var(--muted)}
+.replace-flow{
+  display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;
+  background:var(--field);border:1px solid var(--line);border-radius:11px;padding:12px;margin:10px 0 12px;
+}
+.replace-arrow{color:var(--accent);font-weight:700;font-size:16px;text-align:center}
+.replace-target{
+  padding:8px 11px;border-radius:8px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;
+}
+.danger-zone{
+  background:#ff9d9d0d;border:1px solid #ff9d9d33;border-radius:12px;padding:12px 15px;
+  display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;
+}
+.bento-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:12px;align-items:stretch}
+.bento-card{
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;
+  display:flex;flex-direction:column;gap:13px;
+}
+.bento-head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.bento-head h3{font-size:13.5px;font-weight:650;letter-spacing:-.2px}
+.sig-hero{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.sig-hero-left{display:flex;align-items:center;gap:14px}
+.sig-bars{display:flex;align-items:flex-end;gap:4px;height:32px;padding:4px 0}
+.sig-bars i{display:block;width:6px;border-radius:3px;background:var(--line);transition:background 180ms ease-out}
+.sig-bars i:nth-child(1){height:8px}
+.sig-bars i:nth-child(2){height:14px}
+.sig-bars i:nth-child(3){height:20px}
+.sig-bars i:nth-child(4){height:26px}
+.sig-bars i:nth-child(5){height:32px}
+.sig-bars.q3 i{background:var(--accent)}
+.sig-bars.q2 i:nth-child(-n+3){background:var(--amber)}
+.sig-bars.q1 i:nth-child(-n+1){background:var(--red)}
+.sig-dbm{font-size:28px;font-weight:750;letter-spacing:-.8px;line-height:1;font-variant-numeric:tabular-nums}
+.sig-sub{font-size:12px;color:var(--muted);margin-top:3px}
+.route-pill{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:var(--field);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:12px;
+}
+.route-node{font-weight:650;color:var(--ink);padding:2px 8px;border-radius:6px;background:var(--surface);border:1px solid var(--line)}
+.route-line{color:var(--accent);font-weight:700;font-family:ui-monospace,Consolas,monospace;font-size:11px}
+.kv-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
+.kv-item{background:var(--field);border:1px solid var(--line);border-radius:9px;padding:8px 10px}
+.kv-item small{display:block;font-size:10.5px;color:var(--muted)}
+.kv-item b{display:flex;align-items:center;gap:6px;font-size:12.5px;margin-top:2px;font-weight:600;font-variant-numeric:tabular-nums}
+.supla-rows{display:flex;flex-direction:column;gap:7px}
+.supla-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px 11px;
+}
+.supla-row-left{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.supla-row-right{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.rename-inline{
+  margin-top:auto;padding-top:11px;border-top:1px dashed var(--line);
+  display:flex;gap:8px;align-items:center;flex-wrap:wrap;
+}
+.rename-inline input{
+  flex:1;min-width:150px;padding:7px 10px;border-radius:8px;
+  border:1px solid var(--line);background:var(--field);color:var(--ink);font-size:13px;
+}
+@media(max-width:860px){.bento-2{grid-template-columns:1fr}}
+@media(max-width:640px){
+  .ota-stepper{grid-template-columns:1fr}
+  .replace-flow{grid-template-columns:1fr}
+  .replace-arrow{transform:rotate(90deg)}
+}
+
+.toast{
+  position:fixed;right:24px;bottom:24px;background:var(--ink);color:var(--bg);
+  padding:11px 16px;border-radius:10px;font-size:13px;font-weight:500;
+  box-shadow:0 8px 28px #0005;z-index:50;opacity:0;transform:translateY(8px);
+  transition:opacity .18s,transform .18s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:none}
+
+@media(max-width:960px){
+  .dev-header{grid-template-columns:1fr auto}
+  .dev-metrics{grid-column:1 / -1}
+  .summary-strip{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:760px){
+  .sidebar{display:none}
+  main{margin-left:0;padding:0 16px 32px}
+}
+}
+#tab-devices {
+  --bg:#eef4f7;--surface:#ffffff;--ink:#172a38;--muted:#5d6e79;--line:#c8d5dd;
+  --accent:#218a49;--soft:#dff2e5;--field:#f8fbfc;--red:#b34646;--amber:#b47412;
+  --card-grad:linear-gradient(145deg,#fff,#f4f8fa);
+}
+:root[data-theme=dark] #tab-devices {
+  --bg:#081622;--surface:#102131;--ink:#f4f7fb;--muted:#aeb9c7;--line:#294052;
+  --accent:#55d47a;--soft:#133b2c;--field:#0b1a27;--red:#ff9d9d;--amber:#f0b85b;
+  --card-grad:linear-gradient(145deg,#142839eb,#0a1926ed);
+}
+#tab-devices{font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+#tab-devices .bento-head{min-height:0}
+#tab-devices .dev-body .bento-2{margin-bottom:0}
+#tab-devices .dev-card:has(.dev-ota-summary:not([hidden])) [data-subtab=ota]::after{content:" ●"}
+#tab-devices .bento-head .pill{display:inline-block}
+#tab-devices .rename-inline input{height:auto;line-height:1.5;padding:7px 10px}
+#tab-devices .replace-flow select{height:auto;line-height:1.5;padding:8px 10px}
+#tab-devices .replace-target{display:block;height:auto;min-height:0}
+#tab-devices .danger-detail{font-size:11.5px;color:var(--muted)}
+#tab-devices .route-hop{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+#tab-devices .route-line{flex:none;white-space:nowrap}
+#tab-devices .route-node{min-width:0;overflow-wrap:anywhere}
+#tab-devices input.dev-name{font-size:13px;font-weight:400}
+#tab-devices .toolbar-row select{width:auto}
+#tab-devices .toolbar-row input{width:auto;min-width:min(100%,190px)}
+</style>
+</head>
+<body>
+<div id="panel-login" role="dialog" aria-modal="true" aria-labelledby="panel-login-title">
+  <form id="panel-login-form">
+    <div class="login-brand"><span class="brand-mark">M</span><span>Matter2Supla</span></div>
+    <h1 id="panel-login-title" style="font-size:20px">Zaloguj się do bramki</h1>
+    <p>Podaj hasło panelu lub token USB.</p>
+    <label for="panel-token">Hasło lub token</label>
+    <div class="login-password"><input id="panel-token" type="password" autocomplete="current-password" spellcheck="false" maxlength="64" required><button type="button" class="btn" id="panel-token-reveal" aria-controls="panel-token" aria-pressed="false">Pokaż</button></div>
+    <button type="submit" class="btn primary" id="panel-submit">Zaloguj się</button>
+    <div id="panel-setup" hidden>
+      <label for="panel-setup-new">Nowe hasło (8–64 znaki ASCII, bez spacji)</label><input id="panel-setup-new" type="password" autocomplete="new-password" minlength="8" maxlength="64">
+      <label for="panel-setup-repeat">Powtórz hasło</label><input id="panel-setup-repeat" type="password" autocomplete="new-password" minlength="8" maxlength="64">
+      <button id="btn-panel-setup" type="button" class="btn primary" style="width:100%;margin-top:10px">Ustaw hasło</button>
+    </div>
+    <div id="panel-login-msg" class="msg" role="status"></div>
+  </form>
+</div>
+
+<button id="mobile-menu-backdrop" class="mobile-menu-backdrop" aria-label="Zamknij menu" tabindex="-1" hidden></button>
+<aside id="main-navigation" class="sidebar" aria-label="Nawigacja bramki">
+  <button id="mobile-menu-close" class="mobile-menu-close" aria-label="Zamknij menu">×</button>
+  <div class="brand"><span class="brand-mark">M</span><div>Matter2Supla<small>MOTYW V2</small></div></div>
+  <div class="menu-label" id="gateway-sidebar-label">Centrum bramki</div>
+  <nav id="tabs" class="nav" aria-label="Menu główne">
+    <button data-tab="status" class="active" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Pulpit</span></button>
+    <button data-tab="devices"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="12" r="2.5"/></svg><span>Urządzenia</span></button>
+    <button data-tab="add"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span class="nav-add-full">Dodaj urządzenie</span><span class="nav-add-short" hidden>Dodaj</span></button>
+    <button data-tab="supla"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11-1 5.5 5.5 0 0 1 0 11Z"/></svg><span>SUPLA</span></button>
+    <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg><span>Ustawienia</span></button>
+    <button data-tab="diagnostics"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span>Diagnostyka</span></button>
+    <button data-tab="maintenance"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>OTA i kopie</span></button>
+    <button data-tab="integrations"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 10.9 15.7 7.1M8.3 13.1l7.4 3.8"/></svg><span>MQTT / HA</span></button>
+  </nav>
+  <div class="sidebar-footer">
+    <div><span class="dot" id="side-dot"></span><strong id="side-state">Łączenie z bramką</strong></div>
+    <div style="color:var(--muted);margin-top:4px;font-size:11px">ESP32-S3 + ESP32-C6<br>Siatka Bento 16 px</div>
+  </div>
+<span id="footer-sync" hidden></span></aside>
+
+<main>
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button id="mobile-menu-toggle" class="mobile-menu-toggle" aria-label="Otwórz menu" aria-controls="main-navigation" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+      <div class="breadcrumb"><span id="gateway-label">Matter2Supla /</span><strong id="breadcrumb-page">Pulpit</strong></div>
+    </div>
+    <div class="top-actions">
+      <span class="badge"><span class="dot" id="connection-dot"></span><span id="hdr-info">Łączenie…</span></span>
+      <select id="theme-toggle" class="theme-select" aria-label="Kolorystyka panelu"><option value="dark">Ciemny</option><option value="light">Jasny</option><option value="thread">Thread</option></select>
+    </div>
+  </header>
+  <div id="preview-notice"></div>
+
+  <!-- 0. PULPIT -->
+  <section id="tab-status" class="tab active" aria-label="Pulpit">
+    <div class="page-heading">
+      <div><h1>Pulpit bramki</h1><p>Stan urządzeń, sieci Thread, Wi-Fi i integracji SUPLA w jednym miejscu.</p></div>
+      <span class="pill" id="hero-badge"><span id="hero-state">Sprawdzanie połączeń…</span></span>
+    </div>
+
+    <div class="bento-card topology-hero" style="margin-bottom:16px">
+      <div class="bento-head">
+        <div class="bento-title"><span class="ico-badge"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M11 7 6 17m7-10 5 10M7 19h10"/></svg></span><h2>Architektura połączenia</h2></div>
+        <span class="pill num" id="last-sync">Synchronizacja…</span>
+      </div>
+      <div class="arch-flow">
+        <div class="arch-node"><small>Urządzenia Matter</small><strong id="arch-dev-count">—</strong><span>Thread · Wi-Fi / LAN</span></div>
+        <svg class="arch-svg" viewBox="0 0 130 52">
+          <text id="arch-thread-ch" x="65" y="12" text-anchor="middle" fill="#9fb0c0" font-size="10.5" font-weight="600">Thread</text>
+          <path d="M8 24H116" stroke="#22384b" stroke-width="2" fill="none"/>
+          <path class="flow-dash-r" d="M8 24H116" stroke="#55d47a" stroke-width="2.5" stroke-linecap="round" pathLength="100" fill="none"/>
+          <path d="M122 24l-7-4v8z" fill="#55d47a" stroke="none"/>
+          <path d="M14 38H122" stroke="#22384b" stroke-width="2" fill="none"/>
+          <path class="flow-dash-l" d="M14 38H122" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" pathLength="100" fill="none"/>
+          <path d="M8 38l7-4v8z" fill="#38bdf8" stroke="none"/>
+        </svg>
+        <div class="arch-node gw"><small>Twoja bramka</small><strong>Matter2Supla</strong><span id="arch-gw-ver">ESP32-S3 + radio Thread</span></div>
+        <svg class="arch-svg" viewBox="0 0 130 52">
+          <text x="65" y="12" text-anchor="middle" fill="#9fb0c0" font-size="10.5" font-weight="600">Wi-Fi · 2,4 GHz</text>
+          <path d="M8 24H116" stroke="#22384b" stroke-width="2" fill="none"/>
+          <path class="flow-dash-r" d="M8 24H116" stroke="#55d47a" stroke-width="2.5" stroke-linecap="round" pathLength="100" fill="none"/>
+          <path d="M122 24l-7-4v8z" fill="#55d47a" stroke="none"/>
+          <path d="M14 38H122" stroke="#22384b" stroke-width="2" fill="none"/>
+          <path class="flow-dash-l" d="M14 38H122" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" pathLength="100" fill="none"/>
+          <path d="M8 38l7-4v8z" fill="#38bdf8" stroke="none"/>
+        </svg>
+        <div class="arch-node"><small>Twój system</small><strong>SUPLA Cloud</strong><span id="arch-supla-srv">SUPLA Cloud</span></div>
+      </div>
+    </div>
+
+    <div class="bento-4">
+      <div class="stat-card"><div class="stat-top"><span>Urządzenia Matter</span><span class="ico-badge"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/></svg></span></div><div class="stat-val"><span id="sys-dev">—</span> <span id="sys-dev-limit" style="font-size:14px;color:var(--muted);font-weight:500"></span></div><div class="stat-sub" id="metric-devices" title="Online oznacza aktywną potwierdzoną subskrypcję lub raport Matter odebrany w ostatniej godzinie">Oczekiwanie na dane</div></div>
+      <div class="stat-card"><div class="stat-top"><span>Sygnał Wi-Fi</span><span class="ico-badge sky"><svg viewBox="0 0 24 24"><path d="M3 8a15 15 0 0 1 18 0M6 12a10 10 0 0 1 12 0M9 16a5 5 0 0 1 6 0"/></svg></span></div><div class="stat-val" id="metric-rssi">—</div><div class="stat-sub" id="metric-ssid">Łączenie…</div></div>
+      <div class="stat-card"><div class="stat-top"><span>Sieć Thread</span><span class="ico-badge amber"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M11 7 6 17m7-10 5 10"/></svg></span></div><div class="stat-val" id="metric-thread">—</div><div class="stat-sub" id="metric-channel">Sprawdzanie…</div></div>
+      <div class="stat-card"><div class="stat-top"><span>Czas działania</span><span class="ico-badge violet"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span></div><div class="stat-val" id="sys-up">—</div><div class="stat-sub" id="metric-system">Oczekiwanie na dane</div></div>
+    </div>
+
+    <div class="bento-2">
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge"><svg viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="M22 4 12 14.01l-3-3"/></svg></span><h2>Stan połączeń</h2></div><span class="pill" id="health-badge">Sprawdzanie…</span></div>
+        <div class="conn-list">
+          <div class="conn-row"><div class="conn-left"><span class="dot"></span><div><strong>Wi-Fi 2,4 GHz</strong><small id="st-wifi-detail">Sieć domowa bramki</small></div></div><span class="pill" id="st-wifi">—</span></div>
+          <div class="conn-row"><div class="conn-left"><span class="dot"></span><div><strong>Matter / Thread RCP</strong><small id="st-thread-detail">Radio ESP32-C6 / C5</small></div></div><span class="pill" id="st-thread">—</span></div>
+          <div class="conn-row"><div class="conn-left"><span class="dot"></span><div><strong>SUPLA Cloud</strong><small id="st-supla-detail">Połączenie z serwerem</small></div></div><span class="pill" id="st-supla">—</span></div>
+          <div class="conn-row"><div class="conn-left"><span class="dot" style="background:var(--sky);box-shadow:none"></span><div><strong>Parowanie Matter</strong><small id="st-elapsed">Gotowe do dodawania urządzeń</small></div></div><span class="pill" id="st-pair">Bezczynne</span></div>
+        </div>
+      </div>
+
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge sky"><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></svg></span><h2>Informacje o bramce</h2></div><span class="pill mono">S3 N16R8 + C6</span></div>
+        <div class="dl-list">
+          <div class="dl-row"><span>Wersja firmware S3</span><b class="mono" id="sys-ver">—</b></div>
+          <div class="dl-row"><span>Wersja radia Thread (C6)</span><b class="mono" id="sys-rcp">—</b></div>
+          <div class="dl-row"><span>Wolny RAM / PSRAM</span><b id="sys-heap">—</b></div>
+          <div class="dl-row"><span>Partycja aktywna</span><b class="mono" id="sys-partition">—</b></div>
+        </div>
+        <div class="card-foot">
+          <button type="button" class="btn sm primary" data-jump="add">+ Dodaj urządzenie</button>
+          <button type="button" class="btn sm" data-jump="diagnostics">Diagnostyka &amp; Mapa</button>
+          <button type="button" class="btn sm" data-jump="maintenance">OTA i kopie</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 0b. URZĄDZENIA v4 BENTO -->
+  <section id="tab-devices" class="tab" aria-label="Urządzenia"><div class="page-heading"><div><h1>Twoje urządzenia</h1><p>Podgląd na żywo, sterowanie, aktualizacje OTA i mapowanie SUPLA w jednym miejscu.</p></div><button type="button" class="btn primary" data-jump="add">+ Dodaj urządzenie</button></div><div id="device-summary" class="dev-summary summary-strip"></div><div class="dev-toolbar-card toolbar-card"><div class="toolbar toolbar-row"><input id="device-search" type="search" aria-label="Szukaj urządzenia" placeholder="Szukaj nazwy, producenta, modelu lub numeru node…"><select id="device-sort" aria-label="Sortowanie urządzeń"><option value="node">Sortuj: wg node</option><option value="name">Sortuj: wg nazwy</option><option value="rssi">Sortuj: wg sygnału Thread</option></select><button type="button" class="btn sm" id="devices-refresh">Odśwież</button></div><div id="device-filter-chips" class="dev-chips chips"></div></div><div id="devices" class="device-list"><div class="empty">Pobieranie urządzeń…</div></div><div id="devices-msg" class="msg" role="status"></div><div id="matter-panel-home" hidden><details id="matter-capabilities" class="matter-capabilities" open><summary id="matter-capabilities-heading">Możliwości Matter</summary><div id="matter-advanced-grid" class="bento-2"><div id="matter-section-discovery" class="bento-card"><div class="bento-head"><h3>Klastry Matter i kanały SUPLA</h3><span id="matter-disc-btn-slot"></span></div><div id="matter-ep-grid" class="ep-grid" hidden></div><div id="matter-discovery-result" class="ota-log" style="overflow-wrap:anywhere" role="status">Użyj „Odśwież klastry”, aby odczytać klastry Matter.</div><details id="matter-ep-bind-details"><summary>Zaawansowane łączenie endpointów (wieloobwodowe)</summary><div id="matter-merge-box" hidden><label style="display:flex;align-items:center;gap:10px"><input id="matter-merge" type="checkbox" style="width:auto;margin:0"> Jeden wspólny kanał temperatury i wilgotności</label><div class="inline"><label>Temperatura — endpoint<input id="matter-temp-ep" type="number" min="1" max="65534"></label><label>Wilgotność — endpoint<input id="matter-hum-ep" type="number" min="1" max="65534"></label></div></div><div id="matter-meter-box" hidden><label style="display:flex;align-items:center;gap:10px"><input id="matter-meter-pair" type="checkbox" style="width:auto;margin:0"> Powiąż sterowanie z licznikiem energii w SUPLA</label><div class="inline"><label>Sterowanie — endpoint<input id="matter-relay-ep" type="number" min="1" max="65534"></label><label>Licznik — endpoint<input id="matter-meter-ep" type="number" min="1" max="65534"></label></div></div></details><div class="matter-actions" style="margin:0"><button type="button" class="btn sm" id="matter-prepare" disabled>Sprawdź nowe kanały</button><button type="button" class="btn sm" id="matter-backup" disabled>Kopia mapy</button><button type="button" class="btn sm primary" id="matter-commit" disabled>Zatwierdź i zrestartuj</button></div><div id="matter-proposal" class="small" style="white-space:pre-wrap;overflow-wrap:anywhere" role="status"></div></div><div id="matter-section-replace" class="bento-card"><div class="bento-head"><h3>Podmiana urządzenia (Replace)</h3><span class="pill" id="matter-replace-type-pill">Replace</span></div><p class="small" style="margin:0">Przejmij kanały SUPLA ze starego urządzenia tego samego typu (historia i harmonogramy zostają).</p><div class="replace-flow"><select id="matter-replace-old" aria-label="Stare urządzenie do zastąpienia"><option value="">Wybierz stare urządzenie…</option></select><div class="replace-arrow">→</div><div id="matter-replace-target" class="replace-target">Bieżące urządzenie</div></div><div><button type="button" class="btn sm" id="matter-replace-btn">Przejmij kanały SUPLA</button></div><div id="matter-replace-msg" class="msg" role="status"></div><div id="matter-danger-slot"></div></div></div><div id="matter-section-ota" class="bento-2"><div class="bento-card"><div class="bento-head"><h3>Wersja i katalog CSA DCL</h3><span id="matter-ota-badge" class="dev-pill">Gotowe</span></div><div class="ota-ver-grid"><div class="ota-ver-card"><small>Zainstalowana</small><strong id="matter-ota-cur-ver">—</strong><div class="sub" id="matter-ota-cur-sub">—</div></div><div id="matter-ota-avail-card" class="ota-ver-card"><small id="matter-ota-avail-label">Status w DCL</small><strong id="matter-ota-avail-ver">—</strong><div class="sub" id="matter-ota-avail-sub">CSA DCL MainNet</div></div></div><div class="kv-grid"><div class="kv-item"><small>Źródło katalogu</small><b>CSA DCL MainNet</b></div><div class="kv-item"><small>Transport obrazu</small><b>Thread BDX</b></div></div><div id="matter-ota-status" class="ota-log" style="margin:0" role="status">Kliknij „Sprawdź firmware”, aby zapytać urządzenie i katalog CSA DCL MainNet (bez skanowania klastrów).</div></div><div class="bento-card"><div class="bento-head"><h3>Przebieg i sterowanie OTA</h3><span class="pill" id="matter-ota-step-pill">Krok 1/3</span></div><div id="matter-ota-stepper" class="ota-timeline" style="margin:0"><div class="ota-tl-item" data-step="1"><span class="num">1</span><span>Sprawdzenie w katalogu CSA DCL</span></div><div class="ota-tl-item" data-step="2"><span class="num">2</span><span>Potwierdzenie instalacji wersji</span></div><div class="ota-tl-item" data-step="3"><span class="num">3</span><span>Transfer obrazu (Thread BDX)</span></div></div><div class="progress-wrap" id="matter-ota-progress-box" style="margin:0" hidden><div class="progress-meta"><span>Wysyłanie obrazu</span><b id="matter-ota-progress-meta">0%</b></div><div class="progress-track"><div id="matter-ota-progress-fill" class="progress-fill"></div></div><progress id="matter-ota-progress" max="100" aria-label="Postęp aktualizacji" hidden></progress></div><div class="ota-actions-v4"><button type="button" class="btn" id="matter-ota-check" disabled><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg><span id="matter-ota-check-lbl">Sprawdź firmware</span></button><button type="button" class="btn primary" id="matter-ota-install" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span id="matter-ota-install-lbl">Zainstaluj</span></button><button type="button" class="btn danger span-2" id="matter-ota-cancel" hidden>Anuluj aktualizację</button></div></div></div></details></div></section>
+
+  <!-- 1. DODAJ URZĄDZENIE -->
+  <section id="tab-add" class="tab" aria-label="Dodawanie urządzenia">
+    <div class="page-heading">
+      <div><h1>Dodaj urządzenie Matter</h1><p>Wybierz tryb parowania i zeskanuj kod QR z etykiety.</p></div>
+      <span class="pill sky">Thread · Wi-Fi · LAN Multi-Admin</span>
+    </div>
+    <div class="bento-2">
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span><h2>1. Tryb parowania i kod</h2></div><span class="pill ok">BLE + Thread</span></div>
+        <div class="mode-grid" id="bento-mode-cards">
+          <button type="button" class="mode-tile active" data-mode="thread"><strong>Thread (BLE)</strong><span>Czujniki i gniazdka</span></button>
+          <button type="button" class="mode-tile" data-mode="wifi"><strong>Wi-Fi 2,4 GHz</strong><span>Nowe urz. Wi-Fi</span></button>
+          <button type="button" class="mode-tile" data-mode="lan"><strong>Już w LAN</strong><span>Multi-Admin HA/Apple</span></button>
+        </div>
+        <select id="pair-network" hidden><option value="thread">Matter over Thread</option><option value="wifi">Matter over Wi-Fi</option><option value="lan">Urządzenie już w sieci lokalnej</option></select>
+        <div id="pair-wifi" hidden>
+          <div class="field"><label for="pair-ssid">SSID 2,4 GHz</label><div class="row-inline"><input id="pair-ssid" maxlength="32" placeholder="Ta sama sieć 2,4 GHz co bramka" autocomplete="off"><button type="button" class="btn sm" id="btn-pair-wifi-scan">Skanuj</button></div></div>
+          <div id="pair-wifi-msg" class="small"></div><div id="pair-wifi-networks"></div>
+          <div class="field" style="margin-top:8px"><label for="pair-pass">Hasło Wi-Fi</label><input id="pair-pass" type="password" maxlength="64" placeholder="Hasło routera" autocomplete="off"></div>
+        </div>
+        <div class="qr-drop">
+          <div><strong>Zeskanuj kod QR aparatem</strong><p style="font-size:12px;margin-top:2px">Dekodowanie lokalnie w przeglądarce.</p></div>
+          <button type="button" id="btn-scan" class="btn primary">Wybierz zdjęcie</button>
+          <input id="file-scan" type="file" accept="image/*" capture="environment" hidden>
+        </div>
+        <img id="scan-preview" alt="Wybrane zdjęcie kodu Matter"><div id="scan-msg" class="msg" role="status"></div>
+        <div class="field">
+          <label for="code">Lub wpisz kod ręcznie (MT:... albo 11/21 cyfr)</label>
+          <div class="row-inline"><input id="code" type="text" placeholder="np. 3497-011-2332 lub MT:..." autocomplete="off" spellcheck="false"><button type="button" id="btn-add" class="btn primary">Paruj</button></div>
+        </div>
+        <div id="add-msg" class="msg" role="status"></div>
+      </div>
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge sky"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4m0-4h.01"/></svg></span><h2 id="pair-guide-title">2. Przewodnik krok po kroku</h2></div><span class="pill" id="pair-guide-pill">Thread</span></div>
+        <div class="step-list" id="pair-guide-steps">
+          <div class="step-item"><span class="step-num">1</span><div><strong>Przygotuj urządzenie</strong><span>Włącz tryb parowania zgodnie z instrukcją. Czujnik bateryjny powinien być wybudzony.</span></div></div>
+          <div class="step-item"><span class="step-num">2</span><div><strong>Podaj kod Matter</strong><span>Zrób zdjęcie QR lub wpisz kod ręcznie (11/21 cyfr) po lewej stronie.</span></div></div>
+          <div class="step-item"><span class="step-num">3</span><div><strong>Poczekaj na potwierdzenie</strong><span>Bramka przekaże dane sieci Thread przez BLE. Po dodaniu kanały SUPLA powstaną automatycznie.</span></div></div>
+        </div>
+        <div class="guide-hint" id="pair-guide-hint">Wymaga sprawnego radia ESP32-C6 (Thread). Atestacja DCL korzysta z internetu.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. SUPLA -->
+  <section id="tab-supla" class="tab" aria-label="SUPLA">
+    <div class="page-heading">
+      <div><h1>Połączenie z SUPLA Cloud</h1><p>Jedna tożsamość bramki i wszystkie urządzenia Matter jako natywne kanały.</p></div>
+      <span class="pill" id="supla-state">Sprawdzanie połączenia…</span>
+    </div>
+    <div class="bento-2">
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge"><svg viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 0-10 6 6 0 0 1 11-1 5.5 5.5 0 0 1 0 11Z"/></svg></span><h2>Dane połączenia</h2></div><span class="pill" id="supla-registration" role="status">Sprawdzanie…</span></div>
+        <div class="kv-grid">
+          <div class="field"><label for="supla-server">Serwer SUPLA</label><input id="supla-server" placeholder="np. svr86.supla.org" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="supla-email">E-mail konta</label><input id="supla-email" type="email" placeholder="uzytkownik@example.pl" autocomplete="off"></div>
+        </div>
+        <div class="field"><label for="supla-guid">GUID bramki (32 znaki hex)</label><div class="row-inline"><input id="supla-guid" class="mono" placeholder="32 znaki hex" autocomplete="off" spellcheck="false" maxlength="32"><button type="button" id="btn-supla-copy-guid" class="btn sm">Kopiuj</button></div></div>
+        <div class="field"><label for="supla-authkey">AuthKey</label><div class="row-inline"><input id="supla-authkey" type="password" placeholder="32 znaki hex" autocomplete="off" spellcheck="false" maxlength="32"><button type="button" id="toggle-authkey" class="btn sm">Pokaż</button><button type="button" id="btn-supla-copy-key" class="btn sm">Kopiuj</button></div></div>
+        <div class="card-foot"><button type="button" id="btn-supla-save" class="btn primary">Zapisz i połącz</button><button type="button" id="btn-supla-newid" class="btn">Nowa tożsamość</button></div>
+        <div id="supla-msg" class="msg" role="status"></div>
+      </div>
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge sky"><svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg></span><h2>Jak działa integracja</h2></div><span class="pill">Bez utraty historii</span></div>
+        <div class="step-list">
+          <div class="step-item"><span class="step-num">1</span><div><strong>Stabilne numery kanałów</strong><span>Przekaźniki, liczniki energii i czujniki T/H zachowują swoje numery i historię w Cloud.</span></div></div>
+          <div class="step-item"><span class="step-num">2</span><div><strong>Podmiana zepsutego urządzenia</strong><span>W zakładce Urządzenia możesz podmienić uszkodzony sprzęt bez utraty wykresów.</span></div></div>
+          <div class="step-item"><span class="step-num">3</span><div><strong>Bezpieczne aktualizacje OTA</strong><span>Aktualizacje S3 i radia C6 nigdy nie kasują GUID ani AuthKey.</span></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. USTAWIENIA -->
+  <section id="tab-settings" class="tab" aria-label="Ustawienia">
+    <div class="page-heading">
+      <div><h1>Ustawienia bramki</h1><p>Wygląd panelu, sieć domowa, kanał Thread i bezpieczeństwo.</p></div>
+      <button type="button" class="btn" id="export-diagnostics">Eksport diagnostyki</button>
+    </div>
+    <div class="bento-3">
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9L12 3Z"/></svg></span><h2>Tożsamość i wygląd</h2></div><span class="pill">Lokalne</span></div>
+        <div class="field"><label for="gateway-name">Nazwa w SUPLA Cloud</label><div class="row-inline"><input id="gateway-name" maxlength="48" autocomplete="off"><button type="button" id="gateway-name-save" class="btn sm">Zapisz</button></div><div id="gateway-name-msg" class="msg" role="status"></div></div>
+        <div class="field"><label for="ui-skin-select">Motyw całego panelu</label><select id="ui-skin-select"><option value="classic">Standardowy (0.3.10)</option><option value="v6" selected>Motyw v2</option></select></div>
+        <div class="field"><label for="thread-channel">Kanał sieci Thread</label><div class="row-inline"><select id="thread-channel" disabled></select><button type="button" id="thread-channel-save" class="btn sm" disabled>Zaplanuj</button></div><p id="thread-channel-state" class="small" style="margin-top:4px">Odczytuję kanał…</p><div id="thread-channel-msg" class="msg" role="status"></div></div>
+      </div>
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge sky"><svg viewBox="0 0 24 24"><path d="M3 8a15 15 0 0 1 18 0M6 12a10 10 0 0 1 12 0M9 16a5 5 0 0 1 6 0"/></svg></span><h2>Sieć Wi-Fi 2,4 GHz</h2></div><span class="pill ok" id="set-wifi-rssi-pill">Wi-Fi</span></div>
+        <div class="kv-grid">
+          <div class="kv"><small>Połączono z</small><b id="set-wifi-ssid">—</b></div>
+          <div class="kv"><small>Adres IP</small><b class="mono" id="set-wifi-ip">—</b></div>
+        </div>
+        <p id="wifi-current" class="small" hidden>Pobieranie danych…</p>
+        <div class="field"><label for="wifi-ssid">SSID</label><input id="wifi-ssid" placeholder="Twoja sieć 2,4 GHz" autocomplete="off"></div>
+        <div class="field"><label for="wifi-pass">Hasło Wi-Fi</label><input id="wifi-pass" type="password" placeholder="••••••••" autocomplete="off"></div>
+        <div id="wifi-networks"></div><div id="wifi-msg" class="msg" role="status"></div>
+        <div class="card-foot"><button type="button" id="btn-wifi-connect" class="btn sm primary">Połącz</button><button type="button" id="btn-wifi-scan" class="btn sm">Szukaj sieci</button><button type="button" id="btn-wifi-forget" class="btn sm danger">Zapomnij</button></div>
+      </div>
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge violet"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h2>Bezpieczeństwo</h2></div><span class="pill">PBKDF2</span></div>
+        <div class="field"><label for="panel-password-new">Nowe hasło panelu (8–64 znaki)</label><input id="panel-password-new" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="Nowe hasło"></div>
+        <div class="field"><label for="panel-password-repeat">Powtórz hasło</label><input id="panel-password-repeat" type="password" autocomplete="new-password" minlength="8" maxlength="64" placeholder="Powtórz hasło"></div>
+        <button type="button" id="btn-panel-password" class="btn sm" style="align-self:flex-start">Zapisz hasło panelu</button>
+        <div id="panel-password-msg" class="msg" role="status"></div><div id="sys-msg" class="msg" role="status"></div>
+        <div class="card-foot"><button type="button" id="btn-reboot" class="btn sm">Restart bramki</button><button type="button" id="panel-logout" class="btn sm danger">Wyloguj</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. DIAGNOSTYKA -->
+  <section id="tab-diagnostics" class="tab" aria-label="Diagnostyka">
+    <div class="page-heading">
+      <div><h1>Diagnostyka i Mapa sieci Thread</h1><p>Pełny stan systemu, pamięci, radia S3 ↔ C6, Wi-Fi, SUPLA oraz topologia mesh.</p></div>
+      <span class="pill ok" id="diag-rcp-pill">Na żywo</span>
+    </div>
+    <div id="diag-kpi-strip" class="bento-4"></div>
+    <div id="gateway-diagnostics" class="gateway-diagnostics">Oczekiwanie na status…</div>
+    <div class="bento-2">
+      <div class="bento-card" id="thread-map-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge sky"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="5" cy="6" r="2"/><circle cx="19" cy="6" r="2"/><circle cx="19" cy="18" r="2"/></svg></span><h2>Mapa sieci Thread</h2></div><button type="button" class="btn sm primary" id="thread-map-refresh">Odśwież mapę</button></div>
+        <div id="thread-map-status" class="small" role="status">Kliknij „Odśwież mapę”, aby odczytać topologię Thread z bramki.</div>
+        <svg id="thread-map-svg" class="thread-map-svg" viewBox="0 0 460 170" role="img" aria-label="Potwierdzone połączenia w sieci Thread" hidden></svg>
+        <div id="thread-map-table-wrap"></div>
+      </div>
+      <div class="bento-card" id="diag-log-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge sky"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span><h2>Log bramki na żywo</h2></div><div class="row-inline"><span class="pill ok" id="log-badge" hidden>Na żywo</span><button type="button" class="btn sm" id="log-pause">Wstrzymaj</button><button type="button" class="btn sm" id="log-download">Pobierz</button></div></div>
+        <p id="log-state" class="small" hidden>Odświeżanie co 3 sekundy</p>
+        <input id="log-filter" type="search" placeholder="Filtruj log (np. supla, ota, thread)…" aria-label="Filtruj log">
+        <pre id="logs" class="log-pre" aria-label="Log bramki">Pobieranie logu…</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. OTA I KOPIE -->
+  <section id="tab-maintenance" class="tab" aria-label="Aktualizacje i kopie">
+    <div class="page-heading">
+      <div><h1>Aktualizacja i szyfrowane kopie</h1><p>Podpisane pakiety .m2s dla ESP32-S3 i radia Thread C6/C5 oraz kopia NVS AES-GCM.</p></div>
+      <span class="pill ok" id="maint-ver-pill">ECDSA P-256 · AES-GCM</span>
+    </div>
+    <div class="bento-2">
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><h2>Szyfrowana kopia NVS</h2></div><span class="pill">AES-GCM</span></div>
+        <div class="field"><label for="backup-password">Hasło szyfrowania kopii (min. 12 znaków)</label><input id="backup-password" type="password" minlength="12" autocomplete="new-password" placeholder="Hasło znane tylko Tobie"></div>
+        <button type="button" class="btn primary" id="gateway-backup" style="align-self:flex-start"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>Pobierz szyfrowaną kopię</button>
+        <label class="drop-zone" for="backup-file" style="margin:0">
+          <div><strong style="font-size:13px;color:var(--ink)">Przywróć kopię z pliku .json</strong><div class="file-name" id="fn-backup">Nie wybrano pliku</div></div>
+          <span class="btn sm">Wybierz plik…</span>
+          <input id="backup-file" type="file" accept=".json">
+        </label>
+        <pre id="backup-preview"></pre><p id="backup-result" class="small" role="status"></p>
+        <div class="card-foot"><button type="button" class="btn" id="gateway-restore-preview">Sprawdź kopię</button><button type="button" class="btn danger" id="gateway-restore" disabled>Odtwórz sprawdzoną kopię</button></div>
+      </div>
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg></span><h2>Aktualizacja S3 i radia (.m2s)</h2></div><span class="pill ok">ECDSA P-256</span></div>
+        <div class="kv-grid">
+          <div class="kv"><small>Aktywne ESP32-S3</small><b id="ota-ver-s3">Sprawdzanie…</b></div>
+          <div class="kv"><small>Aktywne radio C6</small><b id="ota-ver-c6">Sprawdzanie…</b></div>
+        </div>
+        <label class="drop-zone" for="update-file" style="margin:0">
+          <div><strong style="font-size:13px;color:var(--ink)">Wybierz podpisany pakiet .m2s</strong><div class="file-name" id="fn-ota">Nie wybrano pliku</div></div>
+          <span class="btn sm">Wybierz plik…</span>
+          <input id="update-file" type="file" accept=".m2s">
+        </label>
+        <div class="ota-prog-box" id="ota-prog-box">
+          <div class="ota-prog-head"><span id="ota-prog-label">Przesyłanie obrazu…</span><b id="ota-prog-pct">0%</b></div>
+          <div class="ota-prog-bar"><div class="ota-prog-fill" id="ota-prog-fill"></div></div>
+        </div>
+        <progress id="update-progress" max="100" hidden></progress>
+        <p id="update-version" class="small" hidden></p><p id="update-status" class="small" role="status" aria-live="polite"></p>
+        <div class="card-foot"><button type="button" class="btn primary" id="gateway-update"><svg viewBox="0 0 24 24"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/></svg><span>Aktualizuj S3</span></button><button type="button" class="btn" id="gateway-update-rcp" hidden><svg viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v6h-6"/></svg><span>Aktualizuj radio C6</span></button><button type="button" class="btn danger" id="gateway-rollback"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5"/></svg><span>Rollback</span></button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. MQTT / HA -->
+  <section id="tab-integrations" class="tab" aria-label="MQTT i Home Assistant">
+    <div class="page-heading">
+      <div><h1>Integracje MQTT / Home Assistant</h1><p>Opcjonalny eksport raportów Matter do MQTT Discovery równolegle z SUPLA Cloud.</p></div>
+      <span class="pill">Opcjonalne</span>
+    </div>
+    <div class="bento-2">
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge sky"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.3 10.9 15.7 7.1M8.3 13.1l7.4 3.8"/></svg></span><h2>Konfiguracja brokera MQTT</h2></div><span class="pill" id="mqtt-conn-pill">Nie połączono</span></div>
+        <label style="display:flex;align-items:center;gap:8px;color:var(--ink);margin:0"><input id="mqtt-enabled" type="checkbox" style="width:16px;height:16px"> Włącz integrację MQTT / HA Discovery</label>
+        <div class="field"><label for="mqtt-uri">Adres brokera</label><input id="mqtt-uri" placeholder="mqtts://192.168.1.50:8883" maxlength="180"></div>
+        <div class="kv-grid">
+          <div class="field"><label for="mqtt-user">Użytkownik</label><input id="mqtt-user" placeholder="mqtt_user" maxlength="80" autocomplete="username"></div>
+          <div class="field"><label for="mqtt-password">Hasło</label><input id="mqtt-password" type="password" placeholder="••••••••" title="Puste pole zachowuje dotychczasowe hasło" maxlength="128" autocomplete="new-password"></div>
+        </div>
+        <div class="field"><label for="mqtt-ca">Certyfikat CA (PEM, opcjonalny)</label><textarea id="mqtt-ca" rows="3" maxlength="4096" placeholder="-----BEGIN CERTIFICATE-----"></textarea></div>
+        <pre id="mqtt-status"></pre>
+        <div class="card-foot"><button type="button" class="btn primary" id="mqtt-save">Zapisz ustawienia MQTT</button></div>
+      </div>
+      <div class="bento-card">
+        <div class="bento-head"><div class="bento-title"><span class="ico-badge"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span><h2>Eksport mapy i zasady integracji</h2></div><span class="pill">Bez sekretów</span></div>
+        <div class="step-list">
+          <div class="step-item"><span class="step-num">1</span><div><strong>Grupowanie w Home Assistant</strong><span>MQTT Discovery korzysta z tych samych raportów Matter co SUPLA i grupuje przekaźnik oraz pomiary w jedno urządzenie.</span></div></div>
+          <div class="step-item"><span class="step-num">2</span><div><strong>Bezpieczeństwo połączenia</strong><span>mqtts:// sprawdza certyfikat serwera (TLS). mqtt:// działa bez szyfrowania wyłącznie w sieci lokalnej.</span></div></div>
+          <div class="step-item"><span class="step-num">3</span><div><strong>Mapa dla SUPLA Cloud (JSON)</strong><span>Eksportuje strukturę podurządzeń i numerów kanałów bez AuthKey ani haseł Wi-Fi, bez zmiany historii w Cloud.</span></div></div>
+        </div>
+        <p id="cloud-map-result"></p>
+        <div class="card-foot"><button type="button" class="btn" id="cloud-map-download">Pobierz mapę dla administratora Cloud</button></div>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/jsQR.js"></script>
+<script src="/gateway.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -47,6 +47,7 @@ const char *supla_bridge_state_name(void);
 
 /* Ostatni kod statusu supla-device (STATUS_* z SuplaDevice.h). */
 int supla_bridge_status_code(void);
+int supla_bridge_mapped_channel_count(void);
 
 /* Ostatni komunikat statusu (moze byc pusty). */
 void supla_bridge_status_message_copy(char *out,size_t size);

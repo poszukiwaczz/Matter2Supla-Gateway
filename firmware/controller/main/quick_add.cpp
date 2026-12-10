@@ -34,6 +34,8 @@
 
 #include <esp_err.h>
 #include <esp_http_server.h>
+#include <esp_heap_caps.h>
+#include <esp_ota_ops.h>
 #include <esp_log.h>
 #include <esp_netif.h>
 #include <esp_timer.h>
@@ -62,6 +64,7 @@
 #include <openthread/dataset.h>
 #include <openthread/link.h>
 #include <openthread/thread.h>
+#include <openthread/thread_ftd.h>
 
 #include <setup_payload/SetupPayload.h>
 
@@ -76,12 +79,16 @@
 // Uwaga: IDF generuje nazwy symboli z samej nazwy pliku (bez katalogow: "www/").
 extern const uint8_t index_gzip_start[] asm("_binary_index_html_gz_start");
 extern const uint8_t index_gzip_end[] asm("_binary_index_html_gz_end");
+extern const uint8_t index_v6_gzip_start[] asm("_binary_index_v6_html_gz_start");
+extern const uint8_t index_v6_gzip_end[] asm("_binary_index_v6_html_gz_end");
 extern const uint8_t app_gzip_start[] asm("_binary_app_js_gz_start");
 extern const uint8_t app_gzip_end[] asm("_binary_app_js_gz_end");
 extern const uint8_t qr_gzip_start[] asm("_binary_jsQR_js_gz_start");
 extern const uint8_t qr_gzip_end[] asm("_binary_jsQR_js_gz_end");
 extern const uint8_t www_index_html_start[] asm("_binary_index_html_start");
 extern const uint8_t www_index_html_end[] asm("_binary_index_html_end");
+extern const uint8_t www_index_v6_html_start[] asm("_binary_index_v6_html_start");
+extern const uint8_t www_index_v6_html_end[] asm("_binary_index_v6_html_end");
 extern const uint8_t theme_js_start[] asm("_binary_theme_js_start");
 extern const uint8_t theme_js_end[] asm("_binary_theme_js_end");
 extern const uint8_t gateway_js_start[] asm("_binary_gateway_js_start");
@@ -529,13 +536,14 @@ struct thread_info_t {
     const char *role;
     uint8_t channel;
     bool has_dataset;
+    int neighbors;
 };
 
 extern "C" bool m2s_openthread_is_ready();
 
 thread_info_t get_thread_info()
 {
-    thread_info_t info = {"disabled", 0, false};
+    thread_info_t info = {"disabled", 0, false, -1};
     if (!m2s_openthread_is_ready()) {
         return info;
     }
@@ -558,6 +566,13 @@ thread_info_t get_thread_info()
         break;
         }
         info.channel = otLinkGetChannel(instance);
+        if (otThreadGetDeviceRole(instance) >= OT_DEVICE_ROLE_CHILD) {
+            otNeighborInfoIterator iterator = OT_NEIGHBOR_INFO_ITERATOR_INIT;
+            otNeighborInfo neighbor;
+            info.neighbors = 0;
+            while (otThreadGetNextNeighborInfo(instance, &iterator, &neighbor) == OT_ERROR_NONE)
+                ++info.neighbors;
+        }
         otOperationalDatasetTlvs tlvs;
         if (otDatasetGetActiveTlvs(instance, &tlvs) == OT_ERROR_NONE && tlvs.mLength > 0) {
             info.has_dataset = true;
@@ -722,20 +737,44 @@ esp_err_t api_status_get(httpd_req_t *req)
     cJSON_AddStringToObject(t,"role",thread.role);
     cJSON_AddNumberToObject(t,"channel",thread.channel);
     cJSON_AddBoolToObject(t,"dataset",thread.has_dataset);
+    if (thread.neighbors >= 0) cJSON_AddNumberToObject(t,"neighbors",thread.neighbors);
     gateway::append_name(sys);
     cJSON_AddStringToObject(p,"state",state_name(status.state));
     cJSON_AddNumberToObject(p,"node",status.node_id);
     cJSON_AddStringToObject(p,"message",status.message);
     cJSON_AddNumberToObject(p,"elapsed",elapsed);
     cJSON_AddStringToObject(sys,"version",FW_VERSION);
+    cJSON_AddNumberToObject(sys,"build",FW_BUILD);
+    cJSON_AddNumberToObject(sys,"registry_limit",MAX_DEVICES);
+    const auto matter_counts = device_telemetry::dashboard_counts();
+    cJSON_AddNumberToObject(sys,"online",matter_counts.online);
+    cJSON_AddNumberToObject(sys,"subscriptions",matter_counts.subscriptions);
+    gateway::append_dashboard_status(sys);
     char rcp_ver[256]{};
     gateway::rcp_version(rcp_ver);
     cJSON_AddStringToObject(sys,"rcp_version",rcp_ver);
     cJSON_AddNumberToObject(sys,"uptime",esp_timer_get_time()/1000000);
     cJSON_AddNumberToObject(sys,"heap",esp_get_free_heap_size());
+    cJSON_AddNumberToObject(sys,"internal_heap",heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    cJSON_AddNumberToObject(sys,"psram_free",heap_caps_get_free_size(MALLOC_CAP_SPIRAM));
+    if (const auto *partition = esp_ota_get_running_partition()) {
+        cJSON_AddStringToObject(sys,"running_partition",partition->label);
+        esp_ota_img_states_t state;
+        if (esp_ota_get_state_partition(partition, &state) == ESP_OK) {
+            const char *label = state == ESP_OTA_IMG_VALID ? "VALID" :
+                state == ESP_OTA_IMG_NEW ? "NEW" :
+                state == ESP_OTA_IMG_PENDING_VERIFY ? "PENDING_VERIFY" : nullptr;
+            if (label) cJSON_AddStringToObject(sys,"running_partition_state",label);
+        }
+    }
     cJSON_AddNumberToObject(sys,"devices",devices_count());
     cJSON_AddStringToObject(su,"state",supla_bridge_state_name());
     cJSON_AddNumberToObject(su,"code",supla_bridge_status_code());
+    supla_cfg_t cloud_config{};
+    if (supla_config_copy(&cloud_config) == ESP_OK)
+        cJSON_AddStringToObject(su,"server",cloud_config.server);
+    const int mapped_channels = supla_bridge_mapped_channel_count();
+    if (mapped_channels >= 0) cJSON_AddNumberToObject(su,"mapped_channels",mapped_channels);
     char *json=cJSON_PrintUnformatted(root);
     esp_err_t result=send_json(req,json?"200 OK":"500 Internal Server Error",json?json:"{\"ok\":false}");
     free(json);
@@ -923,6 +962,11 @@ esp_err_t send_embedded(httpd_req_t *req, const uint8_t *start, const uint8_t *e
 esp_err_t root_get(httpd_req_t *req)
 {
     return send_embedded(req, www_index_html_start, www_index_html_end, "text/html; charset=utf-8", index_gzip_start, index_gzip_end);
+}
+
+esp_err_t v6_get(httpd_req_t *req)
+{
+    return send_embedded(req, www_index_v6_html_start, www_index_v6_html_end, "text/html; charset=utf-8", index_v6_gzip_start, index_v6_gzip_end);
 }
 
 esp_err_t app_js_get(httpd_req_t *req)
@@ -1678,6 +1722,7 @@ void start_http_server()
         {"/api/mqtt", HTTP_POST, gateway::mqtt_save},
         {"/", HTTP_GET, root_get},
         {"/index.html", HTTP_GET, root_get},
+        {"/v6", HTTP_GET, v6_get},
         {"/app.js", HTTP_GET, app_js_get},
         {"/theme.js", HTTP_GET, [](httpd_req_t *r){return send_embedded(r,theme_js_start,theme_js_end,"application/javascript; charset=utf-8");}},
         {"/gateway.js", HTTP_GET, [](httpd_req_t *r){return send_embedded(r,gateway_js_start,gateway_js_end,"application/javascript; charset=utf-8");}},

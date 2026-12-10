@@ -300,6 +300,14 @@ void read_gateway_name(char (&name)[gateway_name_capacity])
     }
 }
 
+void append_dashboard_status(cJSON *system)
+{
+#if CONFIG_FREERTOS_GENERATE_RUN_TIME_STATS && !CONFIG_FREERTOS_SMP && CONFIG_ESP_IPC_ENABLE
+    add_cpu_diagnostics(system, esp_timer_get_time());
+#endif
+    if (s_rtc_crash.boot_count) cJSON_AddNumberToObject(system, "restarts", s_rtc_crash.boot_count - 1);
+}
+
 void append_name(cJSON *system)
 {
     char name[gateway_name_capacity];

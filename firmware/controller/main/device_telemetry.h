@@ -22,4 +22,6 @@ void refresh_thread(uint64_t);
 void forget_thread(uint64_t);
 void append_json(uint64_t,cJSON*);
 size_t active_subscriptions();
+struct DashboardCounts { size_t online=0; size_t subscriptions=0; };
+DashboardCounts dashboard_counts();
 }

@@ -83,6 +83,18 @@ size_t active_subscriptions() {
  for(const auto &c:contacts)if(c.node&&c.active&&c.reports)++n;
  return n;
 }
+DashboardCounts dashboard_counts() {
+ const int64_t now=esp_timer_get_time();
+ constexpr int64_t recent_window_us=3'600'000'000LL;
+ DashboardCounts counts;
+ TelemetryLock lock;
+ for(const auto &c:contacts) {
+  if(!c.node||!c.reports) continue;
+  if(c.active) ++counts.subscriptions;
+  if(c.active||(c.report>0&&now>=c.report&&now-c.report<recent_window_us)) ++counts.online;
+ }
+ return counts;
+}
 void report(uint64_t node) {
  TelemetryLock lock;if(auto *c=contact(node)){c->report=esp_timer_get_time();++c->reports;}
 }
@@ -305,12 +317,14 @@ void thread_signal(uint64_t node,cJSON *out) {
  }
  cJSON_AddBoolToObject(out,"direct_child",direct_child);
  if(available && direct_child) {
+  cJSON_AddNumberToObject(out,"rloc16",child_match.mRloc16);
   cJSON_AddStringToObject(out,"role",child_match.mRxOnWhenIdle?"end_device":"sleepy_end_device");
   add_link(out,"c6_child",child_match.mAverageRssi,child_match.mLastRssi,
            child_match.mLinkQualityIn,child_match.mAge,!child_match.mRxOnWhenIdle);
   return;
  }
  if(direct_router) {
+  cJSON_AddNumberToObject(out,"rloc16",router_match.mRloc16);
   cJSON_AddStringToObject(out,"role",remote_role==Role::kLeader?"leader":"router");
   add_link(out,"c6_router",router_match.mAverageRssi,router_match.mLastRssi,
            router_match.mLinkQualityIn,router_match.mAge,false);

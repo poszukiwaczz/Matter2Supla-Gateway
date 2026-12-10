@@ -6,7 +6,7 @@ function harness(variant){
  function element(id){if(!elements.has(id))elements.set(id,{value:'',textContent:'',className:'',hidden:false,dataset:{},style:{},type:'password',listeners:{},classList:{add(){},remove(){},toggle(){}},addEventListener(e,f){this.listeners[e]=f},setAttribute(){},removeAttribute(){},checkValidity(){return true}});return elements.get(id)}
  const c=vm.createContext({document:{body:{children:[]},documentElement:{dataset:{}},hidden:true,getElementById:element,querySelectorAll:()=>[],querySelector:()=>null},window:{fetch:()=>Promise.reject(Error('unexpected fetch')),scrollTo(){}},sessionStorage:{getItem:()=>null,setItem(){},removeItem(){}},localStorage:{getItem:()=>null,setItem(){}},setInterval(){},setTimeout(fn,ms){let id=++next;timers.set(id,{fn,ms,active:true});return id},clearTimeout(id){if(timers.has(id))timers.get(id).active=false},AbortController,TextEncoder,URL,Blob,confirm:()=>true,navigator:{},console});
  let source=fs.readFileSync(path.join(root,'firmware/controller/main',variant,'app.js'),'utf8');
- source=source.replace(/\}\)\(\);\s*$/,'globalThis.test={request,post,loadSupla,login,addDevice,renderDiscovery,normalizePayload,updatePairingStatus,liveMarkup,loadDeviceTelemetry,controlRelay,pendingCount(){return Object.keys(relayPending).length},setDevices(v){deviceCache=v},setAuthorized(value){authorized=value},scanEpoch(){return discoveryEpoch},setToken(t){panelToken=t},authorized(){return authorized}};})();');
+ source=source.replace(/\}\)\(\);\s*$/,'globalThis.test={request,post,loadSupla,login,addDevice,renderDiscovery,normalizePayload,updatePairingStatus,liveMarkup,loadDeviceTelemetry,controlRelay,pendingCount(){return Object.keys(relayPending).length},setDevices(v){deviceCache=v},setAuthorized(value){authorized=value},setDiscoveryOwner(node){discoveryOwner=String(node)},scanEpoch(){return discoveryEpoch},setToken(t){panelToken=t},authorized(){return authorized}};})();');
  vm.runInContext(source,c);return {c,elements,timers,element};
 }
 async function flush(){for(let n=0;n<30;n++)await Promise.resolve()}
@@ -94,7 +94,7 @@ function response(status,obj){return {ok:status>=200&&status<300,status,text:()=
    assert.equal(u,'/api/matter/discovery');
    return Promise.resolve(response(200,{node:7,state:'incomplete',endpoints:[{id:1,servers:[8,1026]}],electrical:[{endpoint:1,active_power_mw:'0',imported_mwh:'4611686018427387904',voltage_mv:null,active_current_ma:false}]}));
   };
-  c.test.renderDiscovery(7,c.test.scanEpoch(),0);
+  c.test.setDiscoveryOwner(7);c.test.renderDiscovery(7,c.test.scanEpoch(),0);
   await flush();
   assert.match(element('matter-discovery-result').textContent,/Odczyt niepełny/);
   assert.match(element('matter-discovery-result').textContent,/Moc czynna \[mW\]: 0/);
@@ -114,7 +114,7 @@ function response(status,obj){return {ok:status>=200&&status<300,status,text:()=
     assert.deepEqual(JSON.parse(options.body),{token:'x'.repeat(32)});
     return Promise.resolve(response(200,{ok:true,message:'Zapisano mapę.'}));
   };
-  c.test.renderDiscovery(7,c.test.scanEpoch(),0);await flush();
+  c.test.setDiscoveryOwner(7);c.test.renderDiscovery(7,c.test.scanEpoch(),0);await flush();
   assert.equal(element('matter-prepare').disabled,false);
   element('matter-prepare').listeners.click();await flush();
   assert.equal(routes.some(r=>r.endsWith('/commit')),false);
@@ -132,7 +132,7 @@ function response(status,obj){return {ok:status>=200&&status<300,status,text:()=
     assert.deepEqual(JSON.parse(options.body),{node:7,thermohygrometer:{temperature_endpoint:1,humidity_endpoint:2}});
     return Promise.resolve(response(200,{ok:true,token:'y'.repeat(32),backup_hex:'00',backup_sha256:'fake',history_note:'Historia zostaje oddzielnie.',channels:[{number:0,kind:2,sources:[{role:1,ep:1},{role:2,ep:2}]},{number:1,kind:2,retired:true,sources:[]}]}));
   };
-  c.test.renderDiscovery(7,c.test.scanEpoch(),0);await flush();
+  c.test.setDiscoveryOwner(7);c.test.renderDiscovery(7,c.test.scanEpoch(),0);await flush();
   assert.equal(element('matter-merge').checked,true);
   element('matter-prepare').listeners.click();await flush();
   assert.match(element('matter-proposal').textContent,/#0 Temperatura \/ wilgotność/);
@@ -174,10 +174,10 @@ function response(status,obj){return {ok:status>=200&&status<300,status,text:()=
     if(url.endsWith('/discovery'))return Promise.resolve(response(200,{node:10,state:'complete',endpoints:[{id:1,servers:[6]},{id:2,servers:[144,145]}]}));
     payloads.push(JSON.parse(options.body));return Promise.resolve(response(200,{ok:true,token:'z'.repeat(32),channels:[{number:2,kind:1,sources:[{role:0,ep:1}]},{number:3,kind:3,sources:[{role:6,ep:2}]}],relations:[{relay:2,meter:3}]}));
   };
-  c.test.renderDiscovery(10,c.test.scanEpoch(),0);await flush();assert.equal(element('matter-meter-box').hidden,false);assert.equal(element('matter-meter-pair').checked,true);assert.equal(element('matter-merge').checked,false);assert.equal(element('matter-relay-ep').value,1);assert.equal(element('matter-meter-ep').value,2);
+  c.test.setDiscoveryOwner(10);c.test.renderDiscovery(10,c.test.scanEpoch(),0);await flush();assert.equal(element('matter-meter-box').hidden,false);assert.equal(element('matter-meter-pair').checked,true);assert.equal(element('matter-merge').checked,false);assert.equal(element('matter-relay-ep').value,1);assert.equal(element('matter-meter-ep').value,2);
   element('matter-prepare').listeners.click();await flush();assert.deepEqual(payloads[0],{node:10,electricity_meter:{relay_endpoint:1,meter_endpoint:2}});assert.match(element('matter-proposal').textContent,/#2 z licznikiem #3/);
   c.window.fetch=()=>Promise.resolve(response(200,{node:10,state:'complete',endpoints:[{id:1,servers:[6]},{id:2,servers:[145]},{id:3,servers:[6]},{id:4,servers:[145]}]}));
-  c.test.renderDiscovery(10,c.test.scanEpoch(),0);await flush();assert.equal(element('matter-meter-pair').checked,false);
+  c.test.setDiscoveryOwner(10);c.test.renderDiscovery(10,c.test.scanEpoch(),0);await flush();assert.equal(element('matter-meter-pair').checked,false);
 
   const zero=c.test.liveMarkup({values:[{kind:'temperature',endpoint:1,valid:true,value:0,received_age_s:2},{kind:'battery',endpoint:0,valid:true,value:0}],thread:{direct_child:false,average_rssi_dbm:-50}});
   assert.match(zero,/0 °C/);assert.match(zero,/0 %/);assert.doesNotMatch(zero,/-50 dBm/);

@@ -1247,6 +1247,11 @@ extern "C" esp_err_t supla_bridge_mqtt_command(uint64_t node,uint16_t ep,bool on
 }
 extern "C" uint32_t supla_bridge_stale_seconds(uint64_t node,bool relay){const auto *model=s_runtime_map.load();return model?mapping::stale_after(*model,node,relay):(relay?180:900);}
 
+extern "C" int supla_bridge_mapped_channel_count() {
+  const auto *model = s_runtime_map.load();
+  return model ? static_cast<int>(model->count) : -1;
+}
+
 extern "C" cJSON *supla_bridge_cloud_map(){const auto *model=s_runtime_map.load();if(!model)return nullptr;supla_cfg_t cfg{};if(supla_config_copy(&cfg)!=ESP_OK)return nullptr;auto *j=cJSON_CreateObject();if(!j)return nullptr;char guid[33];supla_config_bytes_to_hex(cfg.guid,guid);cJSON_AddStringToObject(j,"guid",guid);auto *channels=cJSON_AddArrayToObject(j,"channels");for(size_t i=0;i<model->count;++i){auto *c=cJSON_CreateObject();if(!c){cJSON_Delete(j);return nullptr;}cJSON_AddItemToArray(channels,c);cJSON_AddNumberToObject(c,"number",i);cJSON_AddNumberToObject(c,"subdevice_id",gateway::subdevice_id(*model,model->channels[i].node));cJSON_AddBoolToObject(c,"retired",model->channels[i].retired);}return j;}
 
 extern "C" esp_err_t supla_bridge_replace_node(uint64_t old_node, uint64_t new_node, int *replaced_channels)

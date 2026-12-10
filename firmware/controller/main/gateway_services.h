@@ -12,6 +12,7 @@ esp_err_t settings_get(httpd_req_t*);
 esp_err_t name_save(httpd_req_t*);
 esp_err_t thread_channel_save(httpd_req_t*);
 void append_name(cJSON *system);
+void append_dashboard_status(cJSON *system);
 constexpr size_t gateway_name_capacity = 49;
 void read_gateway_name(char (&name)[gateway_name_capacity]);
 esp_err_t certificate_save(httpd_req_t*);

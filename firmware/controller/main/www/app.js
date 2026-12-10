@@ -3,11 +3,14 @@
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var busy = false, pairingNode = null, pairingAcceptedAt = 0;
+  var knownDeviceUpdates = new Map();
   var latestStatus = null, deviceCache = [], rawLogs = "", logsPaused = false, statusPending = false;
   var suplaDirty = false, toastTimer;
   function toast(message) {
-    $("toast").textContent = message; $("toast").hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(function () { $("toast").hidden = true; }, 4000);
+    var t = $("toast");
+    t.textContent = message; t.hidden = false;
+    if (t.classList) t.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { if (t.classList) t.classList.remove("show"); t.hidden = true; }, 3200);
   }
   var panelToken = window.M2S_DEMO_TOKEN || "", authorized = false, keyTimer, keyDirty = false, authEpoch = 0;
   try { panelToken = panelToken || sessionStorage.getItem("m2s-panel-token") || ""; } catch (_) {}
@@ -27,7 +30,7 @@
     $("supla-authkey").value = ""; $("wifi-pass").value = ""; $("code").value = ""; $("pair-pass").value = "";
     ["panel-password-new","panel-password-repeat","panel-setup-new","panel-setup-repeat"].forEach(function(id){$(id).value="";});
     $("panel-setup").hidden=true;
-    deviceCache=[]; $("devices").textContent="Zaloguj się, aby zobaczyć urządzenia.";
+    deviceCache=[]; knownDeviceUpdates.clear(); $("devices").textContent="Zaloguj się, aby zobaczyć urządzenia.";
     latestStatus = null; rawLogs = ""; $("logs").textContent = "Zaloguj się, aby odczytać log.";
   }
   function request(url, options) {
@@ -197,9 +200,49 @@
       if (activeTab() === "supla") { loadSupla(); }
       var s = j.system || {};
       $("sys-ver").textContent = s.version || "—";
-      if ($("sys-rcp")) $("sys-rcp").textContent = s.rcp_version || "—";
+      var radioVersion = typeof window.shortRcpVersion === "function" ? window.shortRcpVersion(s.rcp_version) : "";
+      if ($("sys-rcp")) {
+        $("sys-rcp").textContent = radioVersion || "—";
+        $("sys-rcp").title = s.rcp_version || "";
+      }
       $("sys-up").textContent = fmtUptime(s.uptime);
       $("sys-heap").textContent = s.heap ? Math.round(s.heap / 1024) + " kB" : "—";
+      var activePartition = $("sys-partition");
+      if (activePartition) {
+        var shortRole = {leader:"Leader", router:"Router", child:"Child"}[t.role];
+        $("st-wifi-detail").textContent = w.connected ? [w.ssid, w.ip].filter(Boolean).join(" · ") : (w.mode === "ap" ? w.ssid || "Punkt dostępowy" : "Sieć domowa bramki");
+        $("st-wifi").textContent = w.connected ? w.rssi + " dBm" : (w.mode === "ap" ? "Konfiguracja" : "Rozłączona");
+        var suplaDetails = su.server || "Połączenie z serwerem";
+        if (Number.isInteger(su.mapped_channels)) suplaDetails += " · " + su.mapped_channels + " kanałów";
+        $("st-thread-detail").textContent = radioVersion ? "ESP32-C6 · " + radioVersion : "Radio ESP32-C6 / C5";
+        $("st-thread-detail").title = s.rcp_version || "";
+        $("st-thread").textContent = t.dataset && shortRole ? shortRole + " · Ch " + t.channel : (t.role === "busy" ? "Zajęte" : "Niegotowe");
+        $("st-supla-detail").textContent = suplaDetails;
+        $("st-supla").textContent = su.state === "connected" ? "Zarejestrowana" + (Number.isInteger(su.code) ? " [" + su.code + "]" : "") : suplaLabel(su.state);
+        $("st-elapsed").textContent = p.elapsed ? p.elapsed + " s" : "Gotowe do dodawania urządzeń";
+        $("st-pair").textContent = p.state === "idle" ? "Bezczynne" : (p.state || "—");
+        var memory = (bytes, unit, scale) => Number.isFinite(bytes) ?
+          (bytes / scale).toLocaleString("pl-PL", {maximumFractionDigits:1}) + " " + unit : "—";
+        $("sys-heap").textContent = memory(s.internal_heap, "KiB", 1024) + " / " + memory(s.psram_free, "MiB", 1048576);
+        $("sys-ver").textContent = (s.version || "—") + (Number.isInteger(s.build) ? " (build " + s.build + ")" : "");
+        $("sys-dev-limit").textContent = Number.isInteger(s.registry_limit) ? "/ " + s.registry_limit : "";
+        var deviceSummary = [];
+        if (Number.isInteger(s.online)) deviceSummary.push(s.online + " online");
+        if (Number.isInteger(s.subscriptions)) {
+          var numSubs = s.subscriptions;
+          var subLabel = numSubs === 1 ? "subskrypcja"
+            : numSubs % 10 >= 2 && numSubs % 10 <= 4 && (numSubs % 100 < 12 || numSubs % 100 > 14) ? "subskrypcje" : "subskrypcji";
+          deviceSummary.push(numSubs + " " + subLabel);
+        }
+        $("metric-devices").textContent = deviceSummary.join(" · ") || "Oczekiwanie na dane";
+        var systemIndicators = [];
+        if (s.cpu && Number.isFinite(s.cpu.load_pct)) systemIndicators.push("CPU " + s.cpu.load_pct.toLocaleString("pl-PL", {maximumFractionDigits:1}) + "%");
+        if (Number.isInteger(s.restarts)) systemIndicators.push(s.restarts + " restartów");
+        $("metric-system").textContent = systemIndicators.join(" · ") || "Oczekiwanie na dane";
+        $("st-wifi").classList.toggle("ok", !!w.connected);
+        $("st-thread").classList.toggle("ok", !!shortRole && !!t.dataset);
+        activePartition.textContent = s.running_partition ? s.running_partition + (s.running_partition_state ? " (" + s.running_partition_state + ")" : "") : "—";
+      }
       $("sys-dev").textContent = s.devices != null ? s.devices : "—";
       $("metric-rssi").textContent = w.connected ? w.rssi + " dBm" : "—";
       $("metric-ssid").textContent = w.connected ? w.ssid : (w.mode === "ap" ? "Tryb konfiguracji" : "Brak połączenia");
@@ -207,22 +250,42 @@
       $("metric-channel").textContent = t.dataset ? "kanał " + t.channel : "brak aktywnej sieci";
       var healthy = w.connected && t.dataset && ["leader","router","child"].indexOf(t.role) >= 0 && su.state === "connected";
       $("hero-state").textContent = healthy ? "Połączenia gotowe do pracy" : "Sprawdź konfigurację połączeń";
-      $("hero-dot").classList.toggle("live", healthy);
+      if ($("arch-dev-count")) $("arch-dev-count").textContent = (s.devices != null ? s.devices : 0) + " aktywnych węzłów";
+      if ($("arch-thread-ch")) $("arch-thread-ch").textContent = t.dataset ? ("Thread · Ch " + t.channel) : "Thread";
+      if ($("arch-gw-ver")) $("arch-gw-ver").textContent = "S3 " + (s.version || "—") + " · " + (w.ip || "ESP32-S3 + C6");
+      if ($("arch-wifi-lbl")) $("arch-wifi-lbl").textContent = w.connected ? ("Wi-Fi · " + w.rssi + " dBm") : "Wi-Fi";
+      if ($("arch-supla-srv")) $("arch-supla-srv").textContent = (su.server || "SUPLA Cloud") + (su.state === "connected" ? " · Online" : "");
+      if (activePartition) {
+        $("metric-ssid").textContent = w.connected ? [w.ssid, w.ip].filter(Boolean).join(" · ") : $("metric-ssid").textContent;
+        $("metric-channel").textContent = t.dataset ? "Kanał " + t.channel +
+          (Number.isInteger(t.neighbors) ? " · " + t.neighbors + " sąsiadów" : "") : "Brak aktywnej sieci";
+        $("arch-dev-count").textContent = Number.isInteger(s.online) ? s.online + " aktywnych węzłów" : "—";
+        $("arch-gw-ver").textContent = "S3 " + (s.version || "—") + " · C6 " + (radioVersion || "—");
+        $("arch-gw-ver").title = s.rcp_version || "";
+        $("arch-supla-srv").textContent = suplaDetails;
+        $("hero-badge").classList.toggle("ok", healthy);
+        $("hero-state").textContent = healthy ? "Wszystko działa prawidłowo" : "Sprawdź konfigurację połączeń";
+      } else {
+        $("hero-dot").classList.toggle("live", healthy);
+      }
       document.querySelector(".topology-hero").classList.toggle("is-connected", healthy);
-      $("health-badge").textContent = healthy ? "Połączono" : "Wymaga uwagi";
+      $("health-badge").textContent = healthy ? (activePartition ? "Online" : "Połączono") : "Wymaga uwagi";
       $("health-badge").classList.toggle("ok", healthy);
       $("connection-dot").classList.add("live"); $("side-dot").classList.add("live");
       $("side-state").textContent = "Bramka odpowiada";
       $("st-supla").classList.toggle("ok", su.state === "connected");
-      $("last-sync").textContent = new Date().toLocaleTimeString("pl-PL");
-      $("footer-sync").textContent = "Zaktualizowano o " + $("last-sync").textContent;
+      var updatedAt = new Date().toLocaleTimeString("pl-PL");
+      $("last-sync").textContent = (activePartition ? "Synchronizacja: " : "") + updatedAt;
+      $("footer-sync").textContent = "Zaktualizowano o " + updatedAt;
       updatePairingStatus(p);
     }).catch(function () {
       $("st-wifi").textContent = "brak łączności z bramką";
       $("hdr-info").textContent = "Brak łączności";
       $("hero-state").textContent = "Brak odpowiedzi — dane mogą być nieaktualne";
+      if ($("hero-badge")) $("hero-badge").classList.remove("ok");
       document.querySelector(".topology-hero").classList.remove("is-connected");
-      $("hero-dot").classList.remove("live"); $("connection-dot").classList.remove("live"); $("side-dot").classList.remove("live");
+      if ($("hero-dot")) $("hero-dot").classList.remove("live");
+      $("connection-dot").classList.remove("live"); $("side-dot").classList.remove("live");
       $("side-state").textContent = "Brak odpowiedzi";
       $("health-badge").textContent = "Brak łączności"; $("health-badge").classList.remove("ok");
       $("footer-sync").textContent = "Utracono połączenie z bramką";
@@ -354,7 +417,46 @@
       hint: "Urządzenie i bramka muszą być w tej samej sieci lokalnej (LAN/Wi-Fi). Okno parowania w innej aplikacji zwykle trwa 3–15 minut."
     }
   };
+  var bentoPairGuides = {
+  thread:{
+    pill:"Thread (BLE)",
+    hint:"Wymaga sprawnego radia ESP32-C6 (Thread). Atestacja DCL korzysta z internetu.",
+    steps:[
+      ["Przygotuj urządzenie","Włącz tryb parowania zgodnie z instrukcją. Czujnik bateryjny powinien być wybudzony."],
+      ["Podaj kod Matter","Zrób zdjęcie QR lub wpisz kod ręcznie (11/21 cyfr) po lewej stronie."],
+      ["Poczekaj na potwierdzenie","Bramka przekaże dane sieci Thread przez BLE. Po dodaniu kanały SUPLA powstaną automatycznie."]
+    ]
+  },
+  wifi:{
+    pill:"Wi-Fi 2,4 GHz",
+    hint:"Urządzenie musi być w zasięgu Bluetooth bramki S3 (1–3 m), a router musi działać w paśmie 2,4 GHz.",
+    steps:[
+      ["Włącz tryb parowania Wi-Fi","Zresetuj urządzenie fabrycznie, aż zacznie migać dioda parowania."],
+      ["Wpisz SSID i hasło 2,4 GHz","Podaj dane tej samej sieci Wi-Fi 2,4 GHz, do której podłączona jest bramka."],
+      ["Zeskanuj QR lub wpisz kod","Bramka przekaże dane Wi-Fi po Bluetooth, a urządzenie pojawi się na liście Urządzenia."]
+    ]
+  },
+  lan:{
+    pill:"LAN (Multi-Admin)",
+    hint:"Kod z naklejki nie zadziała dla już sparowanego urządzenia — użyj tymczasowego kodu Udostępnij (ważny 15 min).",
+    steps:[
+      ["Wygeneruj kod Multi-Admin","W Home Assistant / Apple Home / Google Home wybierz „Udostępnij urządzenie” / „Włącz tryb parowania”."],
+      ["Wpisz kod tymczasowy","Wklej wygenerowany kod 11-cyfrowy (lub zeskanuj QR z ekranu tamtej aplikacji)."],
+      ["Automatyczne wykrycie mDNS","Bramka odnajdzie urządzenie w LAN bez Bluetooth i bez podawania hasła Wi-Fi."]
+    ]
+  }
+};
   function updatePairGuide(mode) {
+    if (typeof location !== "undefined" && location.pathname === "/v6") {
+      var layout = bentoPairGuides[mode] || bentoPairGuides.thread;
+      $("pair-guide-pill").textContent = mode === "thread" ? "Thread" : layout.pill;
+      $("pair-guide-hint").textContent = layout.hint;
+      $("pair-guide-steps").innerHTML = layout.steps.map(function (step, index) {
+        return '<div class="step-item"><span class="step-num">' + (index + 1) +
+          '</span><div><strong>' + esc(step[0]) + '</strong><span>' + esc(step[1]) + '</span></div></div>';
+      }).join("");
+      return;
+    }
     var g = pairGuides[mode] || pairGuides.thread;
     var titleEl = $("pair-guide-title"), stepsEl = $("pair-guide-steps"), hintEl = $("pair-guide-hint");
     if (titleEl) titleEl.textContent = g.title;
@@ -474,8 +576,9 @@
     return (negative?"−":"")+whole.replace(/\B(?=(\d{3})+(?!\d))/g,"\u00a0")+(fraction?","+fraction:"")+" kWh";
   }
 
+  var isV6Page = (typeof location !== "undefined" && location.pathname === "/v6");
   var relayPending={}, relayRequestsInFlight=0, nextDevicesStatusAt=0, openDiagDetails={};
-  var devicesViewMode=(function(){try{return localStorage.getItem("m2s_devices_view")==="tiles"?"tiles":"v2";}catch(_){return "v2";}})();
+  var devicesViewMode=(function(){if(!isV6Page)return "tiles";try{return localStorage.getItem("m2s_devices_view")==="tiles"?"tiles":"v2";}catch(_){return "v2";}})();
   if($("devices-view-mode")){
     $("devices-view-mode").value=devicesViewMode;
     $("devices-view-mode").addEventListener("change",function(){
@@ -485,9 +588,22 @@
       toast("Zmieniono wygląd zakładki Urządzenia.");
     });
   }
+  function mountRenameBar(container) {
+    if (!container || !container.querySelector) return;
+    var bar = container.querySelector('.dev-rename-bar');
+    var slot = container.querySelector('.supla-rename-host');
+    if (bar && slot && slot.appendChild) slot.appendChild(bar);
+  }
   function paintDeviceTelemetry(){
     Array.prototype.forEach.call(document.querySelectorAll('.live-diag-more'),function(det){var n=det.getAttribute('data-diag-node');if(n)openDiagDetails[n]=det.open;});
-    Array.prototype.forEach.call(document.querySelectorAll('.device-live'),function(el){var node=Number(el.getAttribute('data-live-node')),d=deviceCache.find(function(x){return x.node===node});el.innerHTML=d?liveMarkup(d.telemetry,node):'<p class="small muted">Urządzenie usunięto. Odśwież listę.</p>';});
+    Array.prototype.forEach.call(document.querySelectorAll('.device-live'),function(el){
+      var node=Number(el.getAttribute('data-live-node')),d=deviceCache.find(function(x){return x.node===node});
+      var card=el.parentElement;
+      var savedBar=card&&card.querySelector?card.querySelector('.dev-rename-bar'):null;
+      if(savedBar&&el.contains&&el.contains(savedBar)&&card.appendChild)card.appendChild(savedBar);
+      el.innerHTML=d?liveMarkup(d.telemetry,node):'<p class="small muted">Urządzenie usunięto. Odśwież listę.</p>';
+      mountRenameBar(card);
+    });
     updateDeviceSummaryAndChips();
     Array.prototype.forEach.call(document.querySelectorAll('.dev-card'),function(card){
       var node=Number(card.getAttribute('data-node')),d=deviceCache.find(function(x){return x.node===node});
@@ -495,7 +611,7 @@
       var online=deviceIsOnline(d);
       card.classList.toggle('offline',!online);
       var st=card.querySelector('.dev-online-pill');
-      if(st){st.className='dev-pill dev-online-pill '+(online?'ok':'err');st.textContent=online?'Online':'Offline';}
+      if(st){st.className='dev-pill pill dev-online-pill '+(online?'ok':'err');st.textContent=online?'Online':'Offline';}
       var sub=card.querySelector('.dev-sub');
       if(sub)sub.innerHTML=deviceSubtitleMarkup(d);
       var met=card.querySelector('.dev-metrics');
@@ -508,7 +624,7 @@
           if(q){
             sw=document.createElement('button');
             sw.type='button';
-            sw.className='dev-switch';
+            sw.className='dev-switch switch';
             sw.title='Przełącz przekaźnik';
             sw.setAttribute('aria-label','Przełącz przekaźnik');
             sw.setAttribute('data-quick-ep',String(r.endpoint));
@@ -594,7 +710,7 @@
     var qualPct=hasQual?Math.max(0,Math.min(100,Math.round(signal.quality/3*100))):0;
     var qualColor=signal.quality>=3?"var(--accent)":signal.quality===2?"#f0b85b":"var(--red)";
     var qualLabel=signal.quality>=3?"Doskonały":signal.quality===2?"Dobry":"Słaby";
-    var qualPillCls=signal.quality>=3?"ok":signal.quality===2?"":"err";
+    var qualPillCls=signal.quality>=3?"ok":signal.quality===2?"warn":"err";
     if(devicesViewMode==="tiles"){
       var tilesHtml='<div class="live-values'+(electrical?' electrical':'')+'">'+values.map(function(v){
         var value="—",energy=v.kind==="imported_energy" || v.kind==="exported_energy";
@@ -636,65 +752,55 @@
     var qCls = hasQual ? (signal.quality >= 3 ? "q3" : signal.quality === 2 ? "q2" : "q1") : "";
     var routeHtml = link
       ? '<div class="route-pill"><span class="route-node">Bramka C6</span>' +
-        (link !== "Bramka C6" ? '<span class="route-line">──▶</span><span class="route-node">' + esc(link) + '</span>' : '') +
-        '<span class="route-line">── ' + (hasRssi ? ('RSSI ' + signal.average_rssi_dbm + ' dBm') : 'Thread') + ' ──▶</span>' +
-        '<span class="route-node">' + esc(devName) + '</span></div>'
+        (signal.source === "matter_parent" ? '<span class="route-hop"><span class="route-line">──▶</span>' +
+          '<span class="route-node">' + esc(link) + '</span></span>' : '') +
+        '<span class="route-hop"><span class="route-line">── ' + (hasRssi ? (signal.average_rssi_dbm + ' dBm') : 'Thread') + ' ──▶</span>' +
+        '<span class="route-node">' + esc(devName) + '</span></span></div>'
       : '<div class="route-pill"><span class="small muted">Łącze Thread niepotwierdzone · RSSI niedostępne</span></div>';
+    var shortRole = signal.role === "router" ? "Router" : signal.role === "leader" ? "Leader" : signal.role ? "Końcowe" : "Brak danych";
 
     var leftCard = '<div class="bento-card">' +
       '<div class="bento-head"><h3>Łącze Thread i łączność</h3>' +
-        (hasQual ? '<span class="dev-pill ' + qualPillCls + '">' + qualLabel + ' · LQI ' + signal.quality + '/3</span>' : '') +
+        (hasQual ? '<span class="pill dev-pill ' + qualPillCls + '">' + qualLabel + ' · LQI ' + signal.quality + '/3</span>' : '') +
       '</div>' +
-      '<div class="sig-hero">' +
-        '<div class="sig-bars ' + qCls + '"><i></i><i></i><i></i><i></i><i></i></div>' +
+      '<div class="sig-hero"><div class="sig-hero-left">' +
+        '<div class="sig-bars ' + qCls + '" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' +
         '<div><div class="sig-dbm">' + (hasRssi ? (signal.average_rssi_dbm + ' dBm') : '— dBm') + '</div>' +
-        '<div class="sig-sub">' + (link ? ('Łącze z ' + esc(link)) : 'Oczekiwanie na potwierdzenie łącza') + '</div></div>' +
-      '</div>' +
+        '<div class="sig-sub">' + (hasRssi ? 'Średnia siła sygnału radiowego' : link ? 'RSSI niedostępne' : 'Oczekiwanie na potwierdzenie łącza') + '</div></div>' +
+      '</div></div>' +
       routeHtml +
       '<div class="kv-grid">' +
-        '<div class="kv-item"><small>Subskrypcja Matter</small><b><span class="dot ' + (t.subscription_active ? 'live' : '') + '" style="margin:0"></span>' + (t.subscription_active ? 'Aktywna' : 'Awaryjna') + '</b></div>' +
-        '<div class="kv-item"><small>Rola Thread</small><b>' + esc(roles[signal.role] ? 'Rola: ' + roles[signal.role] : 'Brak danych') + '</b></div>' +
+        '<div class="kv-item"><small>Subskrypcja Matter</small><b><span class="dot ' + (t.subscription_active ? 'live' : 'off') + '" style="margin:0"></span>' + (t.subscription_active ? 'Aktywna' : 'Awaryjna') + '</b></div>' +
+        '<div class="kv-item"><small>Rola Thread</small><b>' + esc(shortRole) + '</b></div>' +
         '<div class="kv-item"><small>Raport Matter</small><b>' + esc(ageLabel(t.last_report_age_s)) + '</b></div>' +
         '<div class="kv-item"><small>Kontakt radiowy</small><b>' + esc(link && typeof signal.last_heard_s === "number" ? ageLabel(signal.last_heard_s) : 'brak danych') + '</b></div>' +
       '</div></div>';
 
+    var shortTitles = {temperature:"Temp",humidity:"Wilg.",battery:"Bateria",onoff:"Przekaźnik",voltage:"Napięcie",current:"Prąd",active_power:"Moc",imported_energy:"Energia",exported_energy:"Oddana"};
     var rowsHtml = !values.length
       ? '<p class="small muted">Oczekiwanie na pierwszy odczyt urządzenia.</p>'
       : '<div class="supla-rows">' + values.map(function (v) {
-          var value = "—", energy = v.kind === "imported_energy" || v.kind === "exported_energy";
-          if (v.valid && typeof v.value === "number" && isFinite(v.value)) {
-            if (v.kind === "onoff") value = v.value === 1 ? "Włączone" : "Wyłączone";
-            else value = (energy ? energyText(v.raw) : null) || v.value.toLocaleString("pl-PL", { maximumFractionDigits: energy ? 6 : 3 }) + " " + units[v.kind];
-          }
           var epTag = v.endpoint !== undefined ? '<span class="ep-badge">EP ' + esc(v.endpoint) + '</span>' : '';
-          var suplaTag = v.supla_channel !== undefined ? '<span class="dev-pill ok">SUPLA #' + esc(v.supla_channel) + '</span>' : '<span class="dev-pill">lokalnie</span>';
-          var ctrl = '';
+          var suplaTag = v.supla_channel !== undefined ? '<span class="pill ok">SUPLA #' + esc(v.supla_channel) + '</span>' : '<span class="pill">lokalnie</span>';
+          var fb = '';
           if (v.kind === 'onoff') {
-            var known = v.valid && (v.value === 0 || v.value === 1);
             var pending = relayPending[node + ':' + v.endpoint];
-            var controllable = Number.isSafeInteger(node) && Number.isInteger(v.endpoint) && v.endpoint > 0 && v.endpoint < 65535;
-            if (controllable) {
-              var buttons = [true, false].map(function (on) {
-                var selected = known && v.value === (on ? 1 : 0);
-                return '<button type="button" class="btn relay-button' + (selected ? ' relay-selected' : '') + '" data-relay-ep="' + v.endpoint + '" data-relay-on="' + (on ? '1' : '0') + '" aria-pressed="' + selected + '"' + (!known || pending || selected ? ' disabled' : '') + '>' + (on ? 'Włącz' : 'Wyłącz') + '</button>';
-              }).join('');
-              var fb = pending ? (pending.phase === "sending" ? 'Wysyłam…' : pending.phase === "uncertain" ? 'Sprawdzam stan…' : 'Czekam…') : '';
-              ctrl = '<div class="diag-relay-inline">' + buttons + (fb ? '<span class="relay-feedback">' + fb + '</span>' : '') + '</div>';
-            }
+            if (pending) fb = '<span class="relay-feedback">' + (pending.phase === "sending" ? 'Wysyłam…' : pending.phase === "uncertain" ? 'Sprawdzam stan…' : 'Czekam…') + '</span>';
           }
-          return '<div class="supla-row"><div class="supla-row-left">' + epTag + '<strong>' + titles[v.kind] + '</strong><span class="dev-mono">' + esc(value) + '</span>' + suplaTag + ctrl + '</div>' +
+          return '<div class="supla-row"><div class="supla-row-left">' + epTag + '<strong>' + (shortTitles[v.kind] || titles[v.kind]) + '</strong>' + suplaTag + fb + '</div>' +
             '<div class="supla-row-right">odebrano ' + esc(ageLabel(v.received_age_s)) + ' · zmiana ' + esc(ageLabel(v.changed_age_s)) + '</div></div>';
         }).join("") + '</div>';
 
     var rightCard = '<div class="bento-card">' +
-      '<div class="bento-head"><h3>Kanały SUPLA i odczyty</h3>' +
-        (devObj && devObj.vid ? '<span class="dev-pill dev-mono">VID 0x' + devObj.vid.toString(16) + ' · PID 0x' + (devObj.pid || 0).toString(16) + '</span>' : '') +
+      '<div class="bento-head"><h3>Kanały SUPLA i tożsamość</h3>' +
+        (devObj && devObj.vid ? '<span class="pill mono">VID 0x' + devObj.vid.toString(16) + ' · PID 0x' + (devObj.pid || 0).toString(16) + '</span>' : '') +
       '</div>' +
       rowsHtml +
       (t.truncated ? '<p class="small err">Część diagnostyki nie mieści się w buforze.</p>' : '') +
+      '<div class="supla-rename-host"></div>' +
       '</div>';
 
-    return '<div class="bento-2">' + leftCard + rightCard + '</div>';
+    return '<div class="bento-2 device-link-grid">' + leftCard + rightCard + '</div>';
   }
   var telemetryPending=false, refreshDeviceList=false;
   function loadDeviceTelemetry() {
@@ -727,15 +833,26 @@
   var discoveryOwner = null;
   function stashMatterCapabilities() {
     var panel=$("matter-capabilities"),home=$("matter-panel-home");
+    var btnSlot=$("matter-disc-btn-slot"),dngSlot=$("matter-danger-slot");
+    if(btnSlot)btnSlot.innerHTML="";
+    if(dngSlot)dngSlot.innerHTML="";
     if(panel.parentElement&&panel.parentElement!==home)home.appendChild(panel);
   }
   function placeMatterCapabilities(card,node) {
     if(node!==discoveryOwner)return;
     card.appendChild($("matter-capabilities"));
   }
+  function clearClusterCards() {
+    var grid = $("matter-ep-grid");
+    if (grid) {
+      grid.textContent = "";
+      grid.hidden = true;
+    }
+  }
   function clearProposal() {
     stashMatterCapabilities();
     discoveryOwner = null;
+    clearClusterCards();
     $("matter-discovery-result").textContent="";
     $("matter-ota-status").textContent="";
     discoveryNode = null;
@@ -809,13 +926,29 @@
   });
   function renderDiscovery(node, epoch, remaining) {
     request("/api/matter/discovery", {cache:"no-store"}).then(function (r) { return r.json(); }).then(function (j) {
-      if (epoch !== discoveryEpoch) return;
+      if (epoch !== discoveryEpoch || discoveryOwner !== String(node)) return;
       var box = $("matter-discovery-result");
-      discoveryNode = j.state === "complete" && j.node === node ? node : null;
+      if (j.node !== node) {
+        clearClusterCards();
+        discoveryNode = null;
+        $("matter-prepare").disabled = true;
+        $("matter-merge-box").hidden = true;
+        $("matter-meter-box").hidden = true;
+        $("matter-ota-check").disabled = true;
+        $("matter-backup").disabled = true;
+        $("matter-commit").disabled = true;
+        pendingProposal = null;
+        $("matter-proposal").textContent = "";
+        box.textContent = "Kliknij „Odśwież klastry”, aby odczytać możliwości tego urządzenia.";
+        return;
+      }
+      discoveryNode = j.state === "complete" ? node : null;
       $("matter-prepare").disabled = discoveryNode === null;
       var temps=(j.endpoints||[]).filter(function(ep){return ep.servers.indexOf(1026)>=0});
       var hums=(j.endpoints||[]).filter(function(ep){return ep.servers.indexOf(1029)>=0});
-      $("matter-merge-box").hidden=!(discoveryNode && temps.length && hums.length);
+      var canChoosePair = temps.length && hums.length &&
+        (temps.length > 1 || hums.length > 1 || temps[0].id !== hums[0].id);
+      $("matter-merge-box").hidden=!(discoveryNode && canChoosePair);
       $("matter-merge").checked=false;
       if(discoveryNode && temps.length && hums.length) {
         $("matter-temp-ep").value=temps[0].id;$("matter-hum-ep").value=hums[0].id;
@@ -829,19 +962,29 @@
       if(meters.length)$("matter-meter-ep").value=meters[0].id;
       $("matter-ota-check").disabled=discoveryNode===null||otaOperation!==null;
 
-      if (j.node !== node) { box.textContent = "Odczyt zastąpiono innym skanem."; return; }
       var states = {reading:"Odczytuję możliwości…", complete:"Odczytano listy klastrów", incomplete:"Odczyt niepełny", failed:"Urządzenie nie odpowiedziało", capacity_exceeded:"Przekroczono limit diagnostyki"};
-      var labels = {6:"On/Off",8:"Ściemnianie",69:"Kontakt",1026:"Temperatura",1029:"Wilgotność",1030:"Obecność",768:"Kolor",513:"Termostat",258:"Osłona okienna",144:"Moc",145:"Energia"};
+      var labels = {3:"Identify",4:"Groups",6:"On/Off",8:"Ściemnianie",29:"Descriptor",40:"BasicInfo",42:"OTA Requestor",47:"PowerSource",48:"GeneralDiag",53:"ThreadDiag",69:"Kontakt",1026:"Temperatura",1029:"Wilgotność",1030:"Obecność",768:"Kolor",513:"Termostat",258:"Osłona okienna",144:"Moc",145:"Energia"};
       var epGrid = $("matter-ep-grid");
       if (epGrid) {
         var eps = j.endpoints || [];
+        var devForEp = deviceCache.find(function (x) { return x.node === Number(node); });
+        var epSuplaMap = {};
+        if (devForEp && devForEp.telemetry && devForEp.telemetry.values) {
+          devForEp.telemetry.values.forEach(function (tv) {
+            if (tv.endpoint !== undefined && tv.supla_channel !== undefined && epSuplaMap[tv.endpoint] === undefined) {
+              epSuplaMap[tv.endpoint] = tv.supla_channel;
+            }
+          });
+        }
         epGrid.hidden = !eps.length;
         epGrid.innerHTML = eps.map(function (ep) {
           var chips = (ep.servers || []).map(function (id) {
-            var cls = (id === 6 || id === 144 || id === 145) ? "pwr" : (id === 1026 || id === 1029 || id === 69 || id === 1030) ? "cli" : "sys";
+            var cls = (id === 6 || id === 47 || id === 144 || id === 145) ? "pwr" : (id === 1026 || id === 1029 || id === 69 || id === 1030) ? "cli" : "sys";
             return '<span class="c-chip ' + cls + '">' + esc((labels[id] ? labels[id] + " " : "") + "(0x" + id.toString(16) + ")") + '</span>';
           }).join("");
-          return '<div class="ep-card"><div class="ep-top"><span class="ep-badge">EP ' + esc(ep.id) + '</span>' + (ep.id === 0 ? '<span class="dev-pill">Root</span>' : '') + '</div><div class="cluster-chips">' + chips + '</div></div>';
+          var rightPill = ep.id === 0 ? '<span class="pill">Systemowy</span>'
+            : (epSuplaMap[ep.id] !== undefined ? '<span class="pill ok">SUPLA CH ' + esc(epSuplaMap[ep.id]) + '</span>'  : '<span class="pill">Endpoint</span>');
+          return '<div class="ep-card"><div class="ep-top"><span class="ep-badge">EP ' + esc(ep.id) + '</span>' + rightPill + '</div><div class="cluster-chips">' + chips + '</div></div>';
         }).join("");
       }
       box.textContent = "Węzeł " + node + " — " + (states[j.state] || j.state) + "\n" +
@@ -875,7 +1018,8 @@
     otaOperation=operation;
     var button=$("matter-ota-check");
     button.disabled=discoveryNode===null||operation!==null;
-    button.textContent=operation==="check"?"Sprawdzam…":"Sprawdź firmware";
+    if(isV6Page&&$("matter-ota-check-lbl"))$("matter-ota-check-lbl").textContent=operation==="check"?"Sprawdzam…":"Sprawdź firmware";
+    else button.textContent=operation==="check"?"Sprawdzam…":"Sprawdź firmware";
     button.setAttribute("aria-busy",operation==="check"?"true":"false");
     var cancelBtn=$("matter-ota-cancel");
     if(cancelBtn)cancelBtn.hidden=operation===null;
@@ -893,23 +1037,50 @@
     request("/api/matter/ota?node="+node,{cache:"no-store"}).then(function(r){if(!r.ok)throw Error("Błąd odczytu OTA");return r.json()}).then(function(j){
       if(epoch!==discoveryEpoch || node!==discoveryNode)return;
       otaCandidate=j.state==="available"?j:null;
+      if(isV6Page){
+        var offer=j.state==="available"&&(j.available_version_string||
+          (j.available_version!==undefined?formatMatterVersion(j.available_version):""));
+        if(offer)knownDeviceUpdates.set(node,offer);
+        else knownDeviceUpdates.delete(node);
+        var badge=document.querySelector('.dev-card[data-node="'+node+'"] .dev-ota-summary');
+        setOtaBadge(badge,offer);
+        updateDeviceSummaryAndChips();
+      }
       $("matter-ota-install").disabled=!otaCandidate;
       var active=j.state==="waiting"||j.state==="authorized"||j.state==="downloading"||j.state==="transferring"||j.state==="downloaded"||j.state==="applying";
       var labels={idle:"Aktualizacja nie była sprawdzana",waiting:"Oczekiwanie na urządzenie i katalog DCL…",up_to_date:"Masz już najnowszą wersję firmware.",available:"Dostępna aktualizacja",authorized:"Zezwolono na jedną aktualizację. Oczekiwanie na zapytanie urządzenia…",downloading:"Pobieranie obrazu firmware z serwera producenta (HTTPS)…",transferring:"Wysyłanie firmware do urządzenia (Thread/BDX)…",downloaded:"Przesłano obraz. Oczekiwanie na potwierdzenie instalacji przez urządzenie…",applying:"Urządzenie wgrywa aktualizację i uruchamia się ponownie…",applied:"Aktualizacja zakończona pomyślnie! Odczytaj ponownie klastry, aby potwierdzić nową wersję.",failed:"Aktualizacja przerwana",no_confirmed_update:"Nie otrzymano potwierdzonej propozycji. Może nie być aktualizacji albo urządzenie lub katalog nie odpowiedziały."};
       var progressLine="";
-      var prog=$("matter-ota-progress");
+      var prog=$("matter-ota-progress"), progressBox=$("matter-ota-progress-box");
+      if(progressBox)progressBox.hidden=j.state!=="transferring";
       if(j.state==="transferring"||j.state==="downloaded"||j.state==="applying"||j.state==="applied"){
         var pct=j.percent!==undefined?j.percent:(j.state==="applied"||j.state==="downloaded"||j.state==="applying"?100:0);
         progressLine="\nPostęp: "+pct+"%"+(j.bytes_sent!==undefined&&j.image_bytes?" ("+j.bytes_sent+" / "+j.image_bytes+" B)":"");
-        if(prog){prog.hidden=false;prog.value=pct;}
+        if(prog){prog.hidden=!!progressBox;prog.value=pct;}
+        if(progressBox){
+          $("matter-ota-progress-fill").style.width=Math.max(0,Math.min(100,pct))+"%";
+          $("matter-ota-progress-meta").textContent=progressLine.slice("\nPostęp: ".length);
+        }
       }else if(j.state==="downloading"){
-        if(prog){prog.hidden=false;prog.removeAttribute("value");}
+        if(prog){prog.hidden=!!progressBox;prog.removeAttribute("value");}
       }else if(prog){prog.hidden=true;}
-      var curEl=$("matter-ota-cur-ver"), avEl=$("matter-ota-avail-ver"), avCard=$("matter-ota-avail-card"), badgeEl=$("matter-ota-badge"), stp=$("matter-ota-stepper");
-      if(curEl)curEl.textContent=j.current_version!==undefined?formatMatterVersion(j.current_version,j.current_version_string):"—";
+      var curEl=$("matter-ota-cur-ver"), curSub=$("matter-ota-cur-sub"), avEl=$("matter-ota-avail-ver"), avSub=$("matter-ota-avail-sub"), avCard=$("matter-ota-avail-card"), badgeEl=$("matter-ota-badge"), stp=$("matter-ota-stepper"), stepPill=$("matter-ota-step-pill"), instLbl=$("matter-ota-install-lbl");
+      if(curEl){
+        var curStr=j.current_version_string||(j.current_version!==undefined?formatMatterVersion(j.current_version):null);
+        curEl.textContent=curStr?(curStr.indexOf("v")===0?curStr:"v"+curStr):"—";
+      }
+      if(curSub)curSub.textContent=j.current_version!==undefined?String(j.current_version):"—";
+      var availVer=j.available_version!==undefined?j.available_version:j.latest_version;
+      var availStr=j.available_version_string||j.latest_version_string;
       if(avEl){
         var stA=j.state||"idle";
-        avEl.textContent=j.available_version!==undefined?formatMatterVersion(j.available_version,j.available_version_string):(stA==="up_to_date"||stA==="applied"?"Aktualna":"—");
+        avEl.textContent=j.state==="available"&&availVer!==undefined?("v"+(availStr||formatMatterVersion(availVer))):(stA==="up_to_date"||stA==="applied"?"Aktualna":"—");
+        if(avEl.style)avEl.style.color=j.state==="available"?"var(--amber)":(stA==="up_to_date"||stA==="applied")?"var(--accent)":"";
+      }
+      if(avSub){
+        avSub.textContent=j.state==="available"&&j.image_bytes?(Math.round(j.image_bytes/1024)+" KB · MainNet"):(j.catalog||"CSA DCL MainNet");
+      }
+      if(instLbl){
+        instLbl.textContent=j.state==="available"&&availStr?("Zainstaluj v"+availStr):"Zainstaluj";
       }
       if(avCard){
         var stC=j.state||"idle";
@@ -917,8 +1088,8 @@
       }
       if(badgeEl){
         var st=j.state||"idle";
-        badgeEl.className="dev-pill "+(st==="available"?"":(st==="up_to_date"||st==="applied")?"ok":st==="failed"?"err":"");
-        badgeEl.textContent=st==="available"?("Dostępna "+formatMatterVersion(j.available_version,j.available_version_string)):st==="up_to_date"||st==="applied"?"Aktualne":st==="transferring"?(Number(j.percent||0)+"%"):st==="failed"?"Błąd":st==="waiting"?"Sprawdzanie…":"Gotowe";
+        badgeEl.className="pill "+(st==="available"?"warn":(st==="up_to_date"||st==="applied")?"ok":st==="failed"?"err":"");
+        badgeEl.textContent=st==="available"?"Nowa wersja":st==="up_to_date"||st==="applied"?"Aktualne":st==="transferring"?(Number(j.percent||0)+"%"):st==="failed"?"Błąd":st==="waiting"?"Sprawdzanie…":"Gotowe";
       }
       if(stp && stp.querySelectorAll){
         var st2=j.state||"idle";
@@ -926,19 +1097,34 @@
         var s2=st2==="available"?"active":(st2==="authorized"||st2==="downloading"||st2==="transferring"||st2==="downloaded"||st2==="applying"||st2==="applied"?"done":"");
         var s3=(st2==="downloading"||st2==="transferring"||st2==="downloaded"||st2==="applying")?"active":(st2==="applied"?"done":"");
         var smap={"1":s1,"2":s2,"3":s3};
-        Array.prototype.forEach.call(stp.querySelectorAll(".ota-step"),function(el){
+        Array.prototype.forEach.call(stp.querySelectorAll(".ota-step,.ota-tl-item"),function(el){
           var k=el.getAttribute("data-step"), c=smap[k]||"";
-          el.className="ota-step"+(c?" "+c:"");
+          var baseCls=el.classList&&el.classList.contains("ota-tl-item")?"ota-tl-item":"ota-step";
+          el.className=baseCls+(c?" "+c:"");
+          var numSp=el.querySelector?el.querySelector(".num"):null;
+          if(numSp)numSp.textContent=c==="done"?"✓":k;
         });
+        if(stepPill){
+          stepPill.textContent=st2==="transferring"?(Number(j.percent||0)+"%"):("Krok "+(s3==="done"?3:s2==="done"?3:s1==="done"?2:1)+"/3");
+        }
       }
       var cancelBtn=$("matter-ota-cancel");
       if(cancelBtn)cancelBtn.hidden=!active;
-      $("matter-ota-status").textContent=(labels[j.state]||j.state)+
+      var otaStatusText=labels[j.state]||j.state;
+      if(isV6Page){
+        if(j.state==="idle")otaStatusText="Kliknij „Sprawdź firmware”, aby zapytać urządzenie i katalog CSA DCL MainNet (bez skanowania klastrów).";
+        if(j.state==="waiting")otaStatusText="Oczekiwanie na odpowiedź urządzenia i katalogu CSA DCL…";
+        if(j.state==="available"&&availStr)otaStatusText="Znaleziono nową wersję: v"+availStr+
+          (j.image_bytes?" ("+Math.round(j.image_bytes/1024)+" KB)":"")+". Wymaga Twojego potwierdzenia.";
+        if(j.state==="transferring")otaStatusText="Wysyłanie obrazu przez Thread BDX… Nie odłączaj zasilania urządzenia.";
+        if($("matter-ota-avail-label"))$("matter-ota-avail-label").textContent=j.state==="available"?"Dostępna w DCL":"Status w DCL";
+      }
+      $("matter-ota-status").textContent=otaStatusText+
         (j.error?"\nBłąd: "+j.error:"")+
-        progressLine+
+        (isV6Page ? "" : progressLine+
         (j.current_version!==undefined?"\nObecnie: "+formatMatterVersion(j.current_version,j.current_version_string):"")+
         (j.available_version!==undefined?"\nNowa wersja: "+formatMatterVersion(j.available_version,j.available_version_string)+" · "+(j.image_bytes?j.image_bytes+" B":"rozmiar niepodany"):"")+
-        "\nŹródło: "+j.catalog;
+        "\nŹródło: "+j.catalog);
       if(active){
         if(remaining>0){
           setTimeout(function(){if(epoch===discoveryEpoch)pollOta(node,epoch,remaining-1)},3000);
@@ -1018,12 +1204,14 @@
     return th && typeof th.average_rssi_dbm === "number" ? th.average_rssi_dbm : null;
   }
   function deviceSubtitleMarkup(d) {
-    var parts = ['<span class="dev-mono">node ' + esc(d.node) + '</span>'];
-    if (d.vid) parts.push('<span class="dev-mono">VID 0x' + d.vid.toString(16) + ' / PID 0x' + (d.pid || 0).toString(16) + '</span>');
-    var th = d && d.telemetry && d.telemetry.thread;
-    if (th && th.role) {
-      var roleLabel = th.role === "router" ? "router Thread" : th.role === "sleepy_end_device" ? "bateryjny Thread" : th.role === "leader" ? "lider Thread" : "Thread";
-      parts.push('<span>' + esc(roleLabel) + '</span>');
+    var parts = [];
+    var vm = [d.vendor, d.model].filter(Boolean).join(" ").trim();
+    if (vm) parts.push('<span>' + esc(vm) + '</span>');
+    parts.push('<span class="dev-mono mono">node ' + esc(d.node) + '</span>');
+    if (d.sw_version) {
+      parts.push('<span class="dev-mono mono">v' + esc(d.sw_version) + '</span>');
+    } else if (d.vid) {
+      parts.push('<span class="dev-mono mono">VID 0x' + d.vid.toString(16) + ' / PID 0x' + (d.pid || 0).toString(16) + '</span>');
     }
     var rssi = deviceRssi(d);
     if (rssi !== null) parts.push('<span>' + rssi + ' dBm</span>');
@@ -1055,23 +1243,30 @@
     }
     return chips.slice(0, 4).join("");
   }
+  function setOtaBadge(badge, offer) {
+    if (!badge) return;
+    badge.textContent = offer ? "OTA " + offer : "";
+    badge.hidden = !offer;
+  }
   function updateDeviceSummaryAndChips() {
     var sum = $("device-summary"), chips = $("device-filter-chips");
     var total = deviceCache.length;
     var online = deviceCache.filter(deviceIsOnline).length;
     var relays = deviceCache.filter(deviceIsRelay).length;
     var sensors = total - relays;
+    var updates = deviceCache.filter(function(d){return knownDeviceUpdates.has(d.node);}).length;
     if (sum) {
       sum.innerHTML =
-        '<div class="dev-mini"><div><small>Wszystkie urządzenia</small><strong>' + total + '</strong></div><span class="dev-pill">Matter</span></div>' +
-        '<div class="dev-mini"><div><small>Online</small><strong style="color:var(--accent)">' + online + ' / ' + total + '</strong></div><span class="dot' + (online ? ' live' : '') + '"></span></div>' +
-        '<div class="dev-mini"><div><small>Przekaźniki / sieciowe</small><strong>' + relays + '</strong></div><span class="dev-pill">mesh</span></div>' +
-        '<div class="dev-mini"><div><small>Czujniki</small><strong>' + sensors + '</strong></div><span class="dev-pill">pomiary</span></div>';
+        '<div class="dev-mini mini-stat"><div><small>Wszystkie urządzenia</small><strong>' + total + '</strong></div><span class="pill">Matter</span></div>' +
+        '<div class="dev-mini mini-stat"><div><small>Online</small><strong style="color:var(--accent)">' + online + ' / ' + total + '</strong></div><span class="dot' + (online ? ' live' : '') + '"></span></div>' +
+        '<div class="dev-mini mini-stat"><div><small>Routery Thread (sieciowe)</small><strong>' + relays + '</strong></div><span class="dev-pill">mesh</span></div>' +
+        '<div class="dev-mini mini-stat"><div><small>Dostępne aktualizacje OTA</small><strong style="color:var(--amber)">' +
+          updates + '</strong></div><span class="pill' + (updates ? ' warn">do wgrania' : '">sprawdź OTA') + '</span></div>';
     }
     if (chips) {
-      var defs = [["all","Wszystkie ("+total+")"],["online","Online ("+online+")"],["relay","Przekaźniki ("+relays+")"],["sensor","Czujniki ("+sensors+")"]];
+      var defs = [["all","Wszystkie ("+total+")"],["online","Online ("+online+")"],["relay","Sieciowe ("+relays+")"],["sensor","Bateryjne ("+sensors+")"],["ota","Aktualizacja OTA ("+updates+")"]];
       chips.innerHTML = defs.map(function (c) {
-        return '<button type="button" class="dev-chip' + (deviceFilter === c[0] ? ' active' : '') + '" data-df="' + c[0] + '">' + c[1] + '</button>';
+        return '<button type="button" class="dev-chip chip' + (deviceFilter === c[0] ? ' active' : '') + '" data-df="' + c[0] + '">' + c[1] + '</button>';
       }).join("");
       if (chips.querySelectorAll) Array.prototype.forEach.call(chips.querySelectorAll(".dev-chip"), function (b) {
         b.addEventListener("click", function () { deviceFilter = b.getAttribute("data-df"); renderDevices(); });
@@ -1079,22 +1274,23 @@
     }
   }
   function populateReplaceSelect(currentNode) {
-    var sel = $("matter-replace-old"), btn = $("matter-replace-btn");
+    var sel = $("matter-replace-old"), btn = $("matter-replace-btn"), typePill = $("matter-replace-type-pill");
     if (!sel) return;
     var cur = deviceCache.find(function (d) { return d.node === Number(currentNode); });
     var tgt = $("matter-replace-target");
-    if (tgt) tgt.textContent = (cur && cur.name ? cur.name : "Urządzenie") + " (node " + currentNode + ")";
+    if (tgt) tgt.innerHTML = '<strong>' + esc(cur && cur.name ? cur.name : "Urządzenie") + '</strong> <span class="dev-mono mono" style="color:var(--muted)">(node ' + esc(currentNode) + ')</span>';
     var curIsRelay = deviceIsRelay(cur);
+    if (typePill) typePill.textContent = curIsRelay ? "Przekaźniki" : "Czujniki";
     var compat = deviceCache.filter(function (d) {
       return d.node !== Number(currentNode) && deviceIsRelay(d) === curIsRelay;
     });
     if (!compat.length) {
-      sel.innerHTML = '<option value="">Brak innego urządzenia tego samego typu (' + (curIsRelay ? 'przekaźnik' : 'czujnik') + ')</option>';
+      sel.innerHTML = '<option value="">Brak innego urządzenia tego typu</option>';
       if (btn) btn.disabled = true;
       return;
     }
     if (btn) btn.disabled = false;
-    sel.innerHTML = '<option value="">Wybierz stare urządzenie tego samego typu…</option>' +
+    sel.innerHTML = '<option value="">Wybierz stare urządzenie…</option>' +
       compat.map(function (d) {
         return '<option value="' + d.node + '">' + esc(d.name || "Urządzenie") + ' (node ' + d.node + ')</option>';
       }).join("");
@@ -1108,9 +1304,90 @@
     if (sRep) sRep.hidden = (tab !== "advanced");
     panel.open = true;
     host.appendChild(panel);
+    if (tab === "advanced" && host.parentElement) {
+      var btnSlot = $("matter-disc-btn-slot"), dngSlot = $("matter-danger-slot");
+      var scanBtn = host.parentElement.querySelector ? host.parentElement.querySelector(".scan-dev") : null;
+      var dngZone = host.parentElement.querySelector ? host.parentElement.querySelector(".dev-danger-zone") : null;
+      if (btnSlot) { btnSlot.innerHTML = ""; if (scanBtn && btnSlot.appendChild) btnSlot.appendChild(scanBtn); }
+      if (dngSlot) { dngSlot.innerHTML = ""; if (dngZone && dngSlot.appendChild) dngSlot.appendChild(dngZone); }
+    }
   }
   function renderDevices() {
     stashMatterCapabilities();
+    if (!isV6Page) {
+      Array.prototype.forEach.call(document.querySelectorAll("details.device"), function (el) { openDevices[el.getAttribute("data-node")] = el.open; });
+      $("devices-msg").textContent = "";
+      var q0 = $("device-search").value.toLocaleLowerCase("pl").trim();
+      var list0 = deviceCache.filter(function (d) { return (String(d.name || "") + " " + d.node).toLocaleLowerCase("pl").indexOf(q0) >= 0; });
+      list0.sort(function (a, b) { return $("device-sort").value === "name" ? String(a.name).localeCompare(String(b.name), "pl") : a.node - b.node; });
+      if (!list0.length) {
+        $("devices").innerHTML = '<div class="empty">' + (q0 ? 'Brak urządzeń pasujących do wyszukiwania.' : 'Jeszcze tu pusto. Dodaj pierwsze urządzenie Matter.') + '</div>';
+        return;
+      }
+      $("devices").innerHTML = list0.map(function (d) {
+        return '<details class="device" data-node="' + d.node + '"' + (openDevices[d.node] ? ' open' : '') + '>' +
+          '<summary class="head"><span>' + esc(d.name || "Urządzenie") + '</span><span class="node-tag">node ' + d.node + ' · rozwiń</span></summary>' +
+          '<div class="meta">' + (d.vid ? "Vendor 0x" + d.vid.toString(16) + " / Product 0x" + (d.pid || 0).toString(16) : "Producent: brak danych") + '</div>' +
+          '<div class="device-live" data-live-node="' + d.node + '">' + liveMarkup(d.telemetry, d.node) + '</div>' +
+          '<div class="actions">' +
+            '<input class="dev-name" type="text" maxlength="39" aria-label="Nazwa urządzenia node ' + d.node + '" value="' + esc(d.name || "") + '">' +
+            '<button class="btn small-btn save-dev">Zapisz</button>' +
+            '<button class="btn small-btn scan-dev">Sprawdź klastry</button>' +
+            '<button class="btn small-btn ota-dev">Firmware OTA</button>' +
+            '<button class="btn small-btn danger del-dev">Usuń z bramki</button>' +
+          '</div></details>';
+      }).join("");
+      Array.prototype.forEach.call(document.querySelectorAll(".device"), function (el) {
+        var node = el.getAttribute("data-node");
+        placeMatterCapabilities(el, node);
+        el.addEventListener("toggle", function () {
+          openDevices[node] = el.open;
+          if (el.open && !el.querySelector(".live-values")) loadDeviceTelemetry();
+        });
+        el.querySelector(".save-dev").addEventListener("click", function () {
+          if (!el.querySelector("input.dev-name").value.trim()) { toast("Nazwa urządzenia nie może być pusta."); return; }
+          post("/api/device/rename", { node: Number(node), name: el.querySelector("input.dev-name").value })
+            .then(function (j) { if (j.ok) { loadDevices(); toast("Zapisano nazwę urządzenia."); } else toast(j.message || "Nie zapisano nazwy."); }).catch(function () { toast("Brak odpowiedzi bramki."); });
+        });
+        el.querySelector(".ota-dev").addEventListener("click", function () {
+          var epoch = ++discoveryEpoch;
+          clearProposal();
+          discoveryOwner = node;
+          discoveryNode = Number(node);
+          var device = deviceCache.find(function (d) { return d.node === Number(node); });
+          $("matter-capabilities-heading").textContent = "Firmware OTA · " + (device && device.name ? device.name : "node " + node);
+          $("matter-capabilities").open = true;
+          placeMatterCapabilities(el, node);
+          setOtaOperation(null);
+          $("matter-ota-status").textContent = "Odczytuję stan aktualizacji…";
+          pollOta(Number(node), epoch, 0);
+          if ($("matter-ota-check") && $("matter-ota-check").scrollIntoView) $("matter-ota-check").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+        el.querySelector(".scan-dev").addEventListener("click", function () {
+          var epoch = ++discoveryEpoch;
+          clearProposal();
+          discoveryOwner = node;
+          var device = deviceCache.find(function (d) { return d.node === Number(node); });
+          $("matter-capabilities-heading").textContent = "Możliwości Matter · " + (device && device.name ? device.name : "node " + node);
+          $("matter-capabilities").open = true;
+          placeMatterCapabilities(el, node);
+          $("matter-discovery-result").textContent = "Zlecam odczyt klastrów…";
+          post("/api/matter/discovery", { node: Number(node) }).then(function () {
+            renderDiscovery(Number(node), epoch, 31);
+          }).catch(function (error) {
+            if (epoch === discoveryEpoch) $("matter-discovery-result").textContent = error.message;
+          });
+        });
+        el.querySelector(".del-dev").addEventListener("click", function () {
+          if (!confirm("Usunąć urządzenie (node " + node + ") z bramki Matter? Jeśli zechcesz je dodać ponownie, trzeba będzie je sparować.")) return;
+          post("/api/device/remove", { node: Number(node) }).then(function (j) {
+            if (!j.ok) alert(j.message || "Błąd usuwania");
+            loadDevices(); tick();
+          }).catch(function () { toast("Nie udało się zlecić usunięcia urządzenia."); });
+        });
+      });
+      return;
+    }
     $("devices-msg").textContent = "";
     updateDeviceSummaryAndChips();
     var query = $("device-search").value.toLocaleLowerCase("pl").trim();
@@ -1118,7 +1395,8 @@
       if (deviceFilter === "online" && !deviceIsOnline(d)) return false;
       if (deviceFilter === "relay" && !deviceIsRelay(d)) return false;
       if (deviceFilter === "sensor" && deviceIsRelay(d)) return false;
-      return (String(d.name || "") + " " + d.node).toLocaleLowerCase("pl").indexOf(query) >= 0;
+      if (deviceFilter === "ota" && !knownDeviceUpdates.has(d.node)) return false;
+      return (String(d.name || "") + " " + String(d.vendor || "") + " " + String(d.model || "") + " " + d.node).toLocaleLowerCase("pl").indexOf(query) >= 0;
     });
     var sortBy = $("device-sort").value;
     list.sort(function (a, b) {
@@ -1127,7 +1405,7 @@
       return a.node - b.node;
     });
     if (!list.length) {
-      $("devices").innerHTML = '<div class="card"><div class="empty">' + (query || deviceFilter !== "all" ? 'Brak urządzeń pasujących do filtra.' : 'Jeszcze tu pusto. Dodaj pierwsze urządzenie Matter.') + '</div></div>';
+      $("devices").innerHTML = '<div style="text-align:center;padding:40px;color:var(--muted)">' + (query || deviceFilter !== "all" ? 'Brak urządzeń pasujących do filtra.' : 'Jeszcze tu pusto. Dodaj pierwsze urządzenie Matter.') + '</div>';
       return;
     }
     $("devices").innerHTML = list.map(function (d) {
@@ -1144,47 +1422,46 @@
         ? '<svg viewBox="0 0 24 24"><path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z"/></svg>'
         : '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="16" rx="1.5"/><rect x="14" y="4" width="6" height="16" rx="1.5"/></svg>';
       var switchHtml = relay
-        ? '<button type="button" class="dev-switch' + (relay.value === 1 ? ' on' : '') + '" data-quick-ep="' + relay.endpoint + '" title="Przełącz przekaźnik" aria-label="Przełącz przekaźnik" aria-pressed="' + (relay.value === 1 ? 'true' : 'false') + '"' + (relayPending[d.node + ':' + relay.endpoint] ? ' disabled' : '') + '></button>'
+        ? '<button type="button" class="dev-switch switch' + (relay.value === 1 ? ' on' : '') + '" data-quick-ep="' + relay.endpoint + '" title="Przełącz przekaźnik" aria-label="Przełącz przekaźnik" aria-pressed="' + (relay.value === 1 ? 'true' : 'false') + '"' + (relayPending[d.node + ':' + relay.endpoint] ? ' disabled' : '') + '></button>'
         : '';
       return '<div class="dev-card' + (isOpen ? ' open' : '') + (online ? '' : ' offline') + '" data-node="' + d.node + '">' +
         '<div class="dev-header">' +
           '<div class="dev-id">' +
             '<div class="dev-icon ' + iconCls + '">' + iconSvg + '</div>' +
             '<div class="dev-title-wrap">' +
-              '<div class="dev-name-row"><span class="dev-title">' + esc(d.name || "Urządzenie") + '</span><span class="dev-pill dev-online-pill ' + (online ? 'ok' : 'err') + '">' + (online ? 'Online' : 'Offline') + '</span></div>' +
+              '<div class="dev-name-row"><span class="dev-title dev-name">' + esc(d.name || "Urządzenie") + '</span><span class="dev-pill pill dev-online-pill ' + (online ? 'ok' : 'err') + '">' + (online ? 'Online' : 'Offline') + '</span><span class="pill warn dev-ota-summary"' +
+                (knownDeviceUpdates.has(d.node) ? '>OTA ' + esc(knownDeviceUpdates.get(d.node)) : ' hidden>') + '</span></div>' +
               '<div class="dev-sub">' + deviceSubtitleMarkup(d) + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="dev-metrics">' + deviceInlineMetrics(d) + '</div>' +
           '<div class="dev-quick">' +
             switchHtml +
-            '<button type="button" class="btn small-btn identify-dev" title="Mignij diodą (Identify 10 s)">Lokalizuj</button>' +
-            '<svg class="dev-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>' +
+            '<button type="button" class="btn sm ghost identify-dev" title="Mignij diodą (Identify 10 s)">Lokalizuj</button>' +
+            '<svg class="dev-chevron chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>' +
           '</div>' +
         '</div>' +
         (isOpen ? (
           '<div class="dev-body">' +
-            '<div class="dev-subtabs">' +
-              '<button type="button" class="dev-subtab' + (tab === 'overview' ? ' active' : '') + '" data-subtab="overview">Łącze, SUPLA i nazwa</button>' +
-              '<button type="button" class="dev-subtab' + (tab === 'ota' ? ' active' : '') + '" data-subtab="ota">Firmware OTA</button>' +
-              '<button type="button" class="dev-subtab' + (tab === 'advanced' ? ' active' : '') + '" data-subtab="advanced">Klastry, SUPLA i podmiana</button>' +
+            '<div class="dev-subtabs subtabs">' +
+              '<button type="button" class="dev-subtab subtab' + (tab === 'overview' ? ' active' : '') + '" data-subtab="overview">Łącze, SUPLA i nazwa</button>' +
+              '<button type="button" class="dev-subtab subtab' + (tab === 'ota' ? ' active' : '') + '" data-subtab="ota">Firmware OTA</button>' +
+              '<button type="button" class="dev-subtab subtab' + (tab === 'advanced' ? ' active' : '') + '" data-subtab="advanced">Klastry, SUPLA i podmiana</button>' +
             '</div>' +
             (tab === 'overview' ? (
               '<div class="device-live" data-live-node="' + d.node + '">' + liveMarkup(d.telemetry, d.node) + '</div>' +
-              '<div class="dev-rename-bar">' +
-                '<input class="dev-name" type="text" maxlength="39" aria-label="Nazwa urządzenia node ' + d.node + '" value="' + esc(d.name || "") + '">' +
-                '<button type="button" class="btn small-btn save-dev">Zapisz nazwę</button>' +
+              '<div class="dev-rename-bar rename-inline">' +
+                '<input class="dev-name" type="text" maxlength="39" aria-label="Nazwa urządzenia node ' + d.node + '" value="' + esc(d.name || "") + '" placeholder="Nazwa urządzenia…">' +
+                '<button type="button" class="btn sm primary save-dev">Zapisz nazwę</button>' +
               '</div>'
             ) : '') +
             (tab === 'ota' ? '<div class="matter-slot-ota"></div>' : '') +
             (tab === 'advanced' ? (
-              '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">' +
-                '<button type="button" class="btn small-btn scan-dev">Odśwież klastry</button>' +
-              '</div>' +
+              '<button type="button" class="btn sm scan-dev">Odśwież klastry</button>' +
               '<div class="matter-slot-adv"></div>' +
-              '<div class="dev-danger-zone">' +
-                '<span class="small muted">Usunięcie rozparowuje urządzenie z bramki Matter.</span>' +
-                '<button type="button" class="btn small-btn danger del-dev">Usuń z bramki</button>' +
+              '<div class="dev-danger-zone danger-zone">' +
+                '<div><strong style="font-size:12.5px;color:var(--red)">Usuń urządzenie z bramki</strong><div class="danger-detail">Rozparowuje węzeł Matter (wymaga ponownego QR).</div></div>' +
+                '<button type="button" class="btn sm danger del-dev">Usuń</button>' +
               '</div>'
             ) : '') +
           '</div>'
@@ -1198,7 +1475,11 @@
 
       card.querySelector(".dev-header").addEventListener("click", function () {
         openDevices[node] = !openDevices[node];
-        if (!activeDeviceSubtab[node]) activeDeviceSubtab[node] = "overview";
+        activeDeviceSubtab[node] = "overview";
+        if (!openDevices[node] && discoveryOwner === node) {
+          ++discoveryEpoch;
+          clearProposal();
+        }
         renderDevices();
         if (openDevices[node]) loadDeviceTelemetry();
       });
@@ -1225,6 +1506,9 @@
           var nextTab = btn.getAttribute("data-subtab");
           activeDeviceSubtab[node] = nextTab;
           if (nextTab === "ota") {
+            Object.keys(activeDeviceSubtab).forEach(function (k) {
+              if (k !== node && (activeDeviceSubtab[k] === "ota" || activeDeviceSubtab[k] === "advanced")) activeDeviceSubtab[k] = "overview";
+            });
             var epoch = ++discoveryEpoch;
             clearProposal();
             discoveryOwner = node;
@@ -1239,6 +1523,10 @@
             return;
           }
           if (nextTab === "advanced") {
+            var advEpoch = ++discoveryEpoch;
+            Object.keys(activeDeviceSubtab).forEach(function (k) {
+              if (k !== node && (activeDeviceSubtab[k] === "ota" || activeDeviceSubtab[k] === "advanced")) activeDeviceSubtab[k] = "overview";
+            });
             if (discoveryOwner !== node) {
               clearProposal();
               discoveryOwner = node;
@@ -1247,19 +1535,23 @@
             populateReplaceSelect(node);
             var dev2 = deviceCache.find(function (d) { return d.node === numNode; });
             $("matter-capabilities-heading").textContent = "Klastry, SUPLA i podmiana · " + (dev2 && dev2.name ? dev2.name : "node " + node);
+            renderDevices();
+            renderDiscovery(numNode, advEpoch, 0);
+            return;
           }
           renderDevices();
         });
       });
 
       if (openDevices[node]) {
+        mountRenameBar(card);
         if (tab === "ota" && discoveryOwner === node) showMatterPanelForTab(card.querySelector(".matter-slot-ota"), node, "ota");
         if (tab === "advanced" && discoveryOwner === node) showMatterPanelForTab(card.querySelector(".matter-slot-adv"), node, "advanced");
       }
 
       var saveBtn = card.querySelector(".save-dev");
       if (saveBtn) saveBtn.addEventListener("click", function () {
-        var inp = card.querySelector(".dev-name");
+        var inp = card.querySelector("input.dev-name");
         if (!inp || !inp.value.trim()) { toast("Nazwa urządzenia nie może być pusta."); return; }
         post("/api/device/rename", { node: numNode, name: inp.value })
           .then(function (j) { if (j.ok) { loadDevices(); toast("Zapisano nazwę urządzenia."); } else toast(j.message || "Nie zapisano nazwy."); })
@@ -1303,6 +1595,9 @@
         : (w.connected
           ? "Połączono z: " + w.ssid + " (" + w.ip + ", " + w.rssi + " dBm)"
           : "Brak połączenia z Wi-Fi.");
+      if ($("set-wifi-ssid")) $("set-wifi-ssid").textContent = w.connected ? (w.ssid || "—") : (w.mode === "ap" ? ("AP: " + (w.ssid || "")) : "Brak połączenia");
+      if ($("set-wifi-ip")) $("set-wifi-ip").textContent = w.ip || "—";
+      if ($("set-wifi-rssi-pill")) $("set-wifi-rssi-pill").textContent = w.connected ? (w.rssi + " dBm") : "Wi-Fi";
       if (!$("wifi-ssid").dataset.dirty) $("wifi-ssid").value = w.mode === "ap" ? "" : (w.ssid || "");
     }).catch(function () { $("wifi-current").textContent = "Brak odpowiedzi bramki."; });
   }
@@ -1391,13 +1686,31 @@
   }
   function loadSupla() {
     request("/api/supla", { cache: "no-store" }).then(function (r) { if (!r.ok) throw new Error("HTTP"); return r.json(); }).then(function (j) {
-      $("supla-state").textContent = suplaLabel(j.state) + (j.message ? " (" + j.message + ")" : "");
-      $("supla-state").className = "hint " + (j.state === "error" ? "err" : (j.state === "connected" ? "ok" : ""));
+      var registered = j.state === "connected";
+      var statusClass = j.state === "error" ? "err" : registered ? "ok" : "";
+      var status = $("supla-state"), registration = $("supla-registration");
+      var description = suplaLabel(j.state) + (j.message ? " (" + j.message + ")" : "");
+      status.textContent = registration && registered && j.server
+        ? j.server + (Number.isInteger(j.code) ? " · [" + j.code + "]" : "")
+        : description;
+      status.className = (isV6Page ? "pill " : "hint ") + statusClass;
+      if (registration) {
+        registration.textContent = registered ? "Zarejestrowana" : suplaLabel(j.state);
+        registration.className = "pill " + statusClass;
+      }
       if (!suplaDirty) {
         $("supla-server").value = j.server || ""; $("supla-email").value = j.email || "";
         $("supla-guid").value = j.guid || ""; $("supla-authkey").placeholder = j.authkey_set ? "Zapisany — Pokaż lub wpisz nowy" : "32 znaki hex";
       }
-    }).catch(function () { $("supla-state").textContent = "Nie można odczytać statusu SUPLI."; });
+    }).catch(function () {
+      var status = $("supla-state"), registration = $("supla-registration");
+      status.textContent = "Nie można odczytać statusu SUPLI.";
+      status.className = isV6Page ? "pill" : "hint";
+      if (registration) {
+        registration.textContent = "Brak potwierdzenia";
+        registration.className = "pill";
+      }
+    });
   }
   $("btn-supla-copy-guid").addEventListener("click", function () { copySuplaField("supla-guid"); });
   $("btn-supla-copy-key").addEventListener("click", function () { revealKey().then(function(){copySuplaField("supla-authkey");}).catch(function(e){toast(e.message);}); });
@@ -1477,7 +1790,7 @@
       $("log-state").textContent = logsPaused ? "Odświeżanie wstrzymane" : "Odświeżanie co 3 sekundy";
   }
   setInterval(function () { if (!document.hidden && activeTab() === "diagnostics") loadLogs(); }, 3000);
-  Array.prototype.forEach.call(document.querySelectorAll("[data-open]"), function (b) { b.addEventListener("click", function () { openTab(b.dataset.open); }); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-open],[data-jump]"), function (b) { b.addEventListener("click", function () { openTab(b.dataset.open || b.dataset.jump); }); });
   ["supla-server","supla-email","supla-guid","supla-authkey"].forEach(function(id) { $(id).addEventListener("input", function () { suplaDirty = true; }); });
   $("supla-authkey").addEventListener("input",function(){keyDirty=true;});
   $("wifi-ssid").addEventListener("input", function () { this.dataset.dirty = "1"; });
@@ -1562,40 +1875,59 @@
   $("btn-panel-setup").addEventListener("click",function(){savePanelPassword(true);});
   $("panel-logout").addEventListener("click",lockPanel);
   if(panelToken) login(); else lockPanel();
+  var isV6Page = (typeof location !== "undefined" && location.pathname === "/v6");
+  var themeKey = isV6Page ? "m2s-v6-theme" : "m2s-theme";
+  var defaultTheme = isV6Page ? "dark" : "light";
   function applyTheme(theme) {
-    if (["light", "dark", "thread"].indexOf(theme) < 0) theme = "light";
+    if (["light", "dark", "thread"].indexOf(theme) < 0) theme = defaultTheme;
     document.documentElement.dataset.theme = theme;
     $("theme-toggle").value = theme;
   }
-  var savedTheme = "light";
-  try { savedTheme = localStorage.getItem("m2s-theme") || "light"; } catch (_) {}
+  var savedTheme = defaultTheme;
+  try { savedTheme = localStorage.getItem(themeKey) || defaultTheme; } catch (_) {}
   applyTheme(savedTheme);
   $("theme-toggle").addEventListener("change", function () {
     applyTheme(this.value);
-    try { localStorage.setItem("m2s-theme", this.value); } catch (_) {}
+    try { localStorage.setItem(themeKey, this.value); } catch (_) {}
   });
+  [["backup-file", "fn-backup"], ["update-file", "fn-ota"]].forEach(function (ids) {
+    var input = $(ids[0]), output = $(ids[1]);
+    if (input && output) input.addEventListener("change", function () {
+      output.textContent = input.files.length ? input.files[0].name : "Nie wybrano pliku";
+    });
+  });
+  var uiSkinSel = $("ui-skin-select");
+  if (uiSkinSel) {
+    var curSkin = (typeof location !== "undefined" && location.pathname === "/v6") ? "v6" : "classic";
+    uiSkinSel.value = curSkin;
+    uiSkinSel.addEventListener("change", function () {
+      var target = this.value === "v6" ? "v6" : "classic";
+      try { localStorage.setItem("m2s-ui-skin", target); } catch (_) {}
+      if (typeof location !== "undefined" && location.assign) {
+        location.assign(target === "v6" ? "/v6" : "/");
+      }
+    });
+  }
   function applyPanelLayout(layout) {
     if (layout !== "bento") layout = "classic";
     document.documentElement.dataset.layout = layout;
     if ($("panel-layout-mode")) $("panel-layout-mode").value = layout;
   }
-  var savedLayout = "classic";
-  try { savedLayout = localStorage.getItem("m2s-panel-layout") || "classic"; } catch (_) {}
-  applyPanelLayout(savedLayout);
+  applyPanelLayout(document.documentElement.dataset.layout === "classic" ? "classic" : "bento");
   if ($("panel-layout-mode")) $("panel-layout-mode").addEventListener("change", function () {
     applyPanelLayout(this.value);
     try { localStorage.setItem("m2s-panel-layout", this.value); } catch (_) {}
-    toast(this.value === "bento" ? "Włączono układ Bento v6." : "Przywrócono układ klasyczny.");
+    toast(this.value === "bento" ? "Włączono Motyw v2." : "Przywrócono układ klasyczny.");
   });
   var modeCards = $("bento-mode-cards"), pairNet = $("pair-network");
   if (modeCards && modeCards.querySelectorAll && pairNet) {
     var syncModeCards = function () {
       var v = pairNet.value;
-      Array.prototype.forEach.call(modeCards.querySelectorAll(".bento-mode-card"), function (btn) {
+      Array.prototype.forEach.call(modeCards.querySelectorAll(".mode-tile,.bento-mode-card"), function (btn) {
         if (btn.classList) btn.classList.toggle("active", btn.getAttribute("data-mode") === v);
       });
     };
-    Array.prototype.forEach.call(modeCards.querySelectorAll(".bento-mode-card"), function (btn) {
+    Array.prototype.forEach.call(modeCards.querySelectorAll(".mode-tile,.bento-mode-card"), function (btn) {
       btn.addEventListener("click", function () {
         pairNet.value = btn.getAttribute("data-mode");
         syncModeCards();
